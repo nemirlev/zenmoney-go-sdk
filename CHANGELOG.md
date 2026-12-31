@@ -1,10 +1,5 @@
-## [2.0.5] - 2026-03-07
+# Changelog
 
-### ⚙️ Miscellaneous Tasks
-
-- Update Go version and dependencies
-- Update Go version on github actions
-- Update CI workflow actions and matrix usage
 ## [3.0.3](https://github.com/nemirlev/zenmoney-go-sdk/compare/v3.0.2...v3.0.3) (2026-12-31)
 
 
@@ -15,10 +10,9 @@
 ## [3.0.2](https://github.com/nemirlev/zenmoney-go-sdk/compare/v3.0.1...v3.0.2) (2026-08-25)
 
 
-### 🐛 Bug Fixes
+### ⚠️ Breaking Changes
 
-* make Tag.staticId nullable ([a331a16](https://github.com/nemirlev/zenmoney-go-sdk/commit/a331a163da27b9d44913ae0b73b3636c3b4bfa76))
-* make Tag.staticId nullable ([3349f93](https://github.com/nemirlev/zenmoney-go-sdk/commit/3349f93a09772469acd473a28780045c7e9d339e)), closes [#26](https://github.com/nemirlev/zenmoney-go-sdk/issues/26)
+* Change `models.Tag.StaticID` from `string` to `*string` to support JSON `null`. Existing callers that assign a string must now pass a pointer ([3349f93](https://github.com/nemirlev/zenmoney-go-sdk/commit/3349f93a09772469acd473a28780045c7e9d339e)), closes [#26](https://github.com/nemirlev/zenmoney-go-sdk/issues/26)
 
 ## [3.0.1](https://github.com/nemirlev/zenmoney-go-sdk/compare/v3.0.0...v3.0.1) (2026-08-22)
 
@@ -42,8 +36,7 @@
 ### 🚀 Features
 
 * add country entity type ([0f784e5](https://github.com/nemirlev/zenmoney-go-sdk/commit/0f784e519ba08ef76157d1b7ffe5480d6538fd0d))
-* add optional structured diagnostics ([bd50c3b](https://github.com/nemirlev/zenmoney-go-sdk/commit/bd50c3b38468b90edcd45196e6a4403ff40cf728))
-* add structured SDK diagnostics ([5bd9a99](https://github.com/nemirlev/zenmoney-go-sdk/commit/5bd9a993da303db4a9c2ddd0967adaaa7df9698a))
+* add optional structured diagnostics ([bd50c3b](https://github.com/nemirlev/zenmoney-go-sdk/commit/bd50c3b38468b90edcd45196e6a4403ff40cf728), [5bd9a99](https://github.com/nemirlev/zenmoney-go-sdk/commit/5bd9a993da303db4a9c2ddd0967adaaa7df9698a))
 * expose bounded HTTP error details ([45e9215](https://github.com/nemirlev/zenmoney-go-sdk/commit/45e9215b9dfd0437f1b27db43386c417833ffe9f))
 * limit successful response bodies ([f709b9b](https://github.com/nemirlev/zenmoney-go-sdk/commit/f709b9bcf4b15973c7da5b12183d72276f51a44e))
 
@@ -131,21 +124,32 @@ check for `nil` before dereferencing them.
 * update Go dependencies ([93e1110](https://github.com/nemirlev/zenmoney-go-sdk/commit/93e1110ce397ce2b3b65789a273f0955e6646a6b))
 * update Go to 1.27 ([bf1fdb3](https://github.com/nemirlev/zenmoney-go-sdk/commit/bf1fdb3cccfeef2c6b046e6b2867e5995b3fa590))
 
+## [2.0.5] - 2026-03-07
+
+### ⚙️ Miscellaneous Tasks
+
+- Update Go version and dependencies
+- Update Go version on github actions
+- Update CI workflow actions and matrix usage
+
 ## [2.0.4] - 2025-01-25
 
 ### 🐛 Bug Fixes
 
 - Update SDK imports to v2
+
 ## [2.0.3] - 2025-01-22
 
 ### 🐛 Bug Fixes
 
 - Update SDK import paths to v2
+
 ## [2.0.2] - 2025-01-18
 
 ### 🐛 Bug Fixes
 
 - *(module)* Update module path to v2
+
 ## [2.0.1] - 2025-01-16
 
 ### 🐛 Bug Fixes
@@ -157,6 +161,7 @@ check for `nil` before dereferencing them.
 
 - Update changelog workflow for better auth
 - Simplify changelog update message
+
 ## [2.0.0] - 2025-01-16
 
 ### 🚀 Features
@@ -189,6 +194,7 @@ check for `nil` before dereferencing them.
 
 - Update Go version to 1.23.4
 - Update workflow actions to latest versions
+
 ## [1.3.3] - 2024-10-10
 
 ### 🚀 Features
@@ -200,6 +206,7 @@ check for `nil` before dereferencing them.
 
 - Update config goreleaser
 - Update go releaser
+
 ## [1.3.2] - 2024-05-11
 
 ### 🚀 Features
@@ -209,6 +216,7 @@ check for `nil` before dereferencing them.
 ### ⚙️ Miscellaneous Tasks
 
 - Добавил автоматическую генерацию changelog
+
 ## [1.3.1] - 2024-04-29
 
 ### 🚀 Features
@@ -223,20 +231,24 @@ check for `nil` before dereferencing them.
 
 - Ошибка в Errorf
 - Название токена github
+
 ## [1.2.1] - 2023-12-16
 
 ### 🚀 Features
 
 - Добавлены новые поля в структуру Transaction
+
 ## [1.2.0] - 2023-12-16
 
 ### 💼 Other
 
 - Убрал тег omitempty в структурах.
 - Поменял тип цвета в структуре tag
+
 ## [1.1.0] - 2023-12-06
 
 ### 💼 Other
 
 - Обновлен конструктор NewClient для принятия токена в качестве аргумента
+
 ## [1.0.0] - 2023-12-05
