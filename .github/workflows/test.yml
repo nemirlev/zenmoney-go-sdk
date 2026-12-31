@@ -99,3 +99,15 @@ jobs:
       - run: bash .github/scripts/check-api.sh
       - name: Replay compatibility regressions
         run: bash .github/scripts/test-api.sh
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [lint, test, vulnerabilities, compatibility]
+    uses: ./.github/workflows/release.yml
+    permissions:
+      checks: read
+      contents: write
+      issues: write
+      pull-requests: write
+    secrets:
+      RELEASE_PLEASE_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}

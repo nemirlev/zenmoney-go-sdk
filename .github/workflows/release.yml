@@ -1,14 +1,12 @@
 name: Release Please
 
 on:
-  push:
-    branches:
-      - main
+  workflow_call:
+    secrets:
+      RELEASE_PLEASE_TOKEN:
+        required: false
 
-permissions:
-  contents: write
-  issues: write
-  pull-requests: write
+permissions: {}
 
 concurrency:
   group: release-please
@@ -16,14 +14,65 @@ concurrency:
 
 jobs:
   release-please:
-    name: Create or update release PR
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    name: Manage SDK release
     runs-on: ubuntu-latest
-
+    timeout-minutes: 10
+    permissions:
+      checks: read
+      contents: write
+      issues: write
+      pull-requests: write
     steps:
+      # Release Please discovers pending releases on the branch, independent
+      # of the triggering SHA. A later green push must not publish a failed one.
+      - name: Identify the tested release PR
+        id: candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          pending=$(gh api --paginate "$repo/issues?state=closed&labels=autorelease%3A%20pending&per_page=100" \
+            --jq '.[] | select(.pull_request.merged_at != null) | .number')
+          if [[ -z "$pending" ]]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ ! "$pending" =~ ^[0-9]+$ ]]; then
+            echo "::error::Multiple release PRs are pending. Reconcile them before publishing."
+            exit 1
+          fi
+          merge=$(gh api "$repo/pulls/$pending" --jq '.merge_commit_sha')
+          if [[ "$merge" != "$GITHUB_SHA" ]]; then
+            echo "::error::Rerun the main CI for release PR #$pending at $merge."
+            exit 1
+          fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+
+      # Default CodeQL runs outside this workflow. Wait for both analyses of
+      # the release commit, even if they finished quickly on the PR.
+      - name: Wait for CodeQL on the release commit
+        if: steps.candidate.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..30}; do
+            checks=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?per_page=100" \
+              --jq '.check_runs | map(select(.app.slug == "github-actions" and .conclusion == "success")) | map(.name)')
+            if jq -e '(["Analyze (go)", "Analyze (actions)"] - .) == []' <<< "$checks" >/dev/null; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::CodeQL did not pass for $GITHUB_SHA."
+          exit 1
+
       - name: Run Release Please
-        id: release
         uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         with:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          skip-github-release: ${{ steps.candidate.outputs.publish != 'true' }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
