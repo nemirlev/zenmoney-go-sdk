@@ -1,5 +1,22 @@
 # Changelog
 
+## [3.0.4](https://github.com/nemirlev/zenmoney-go-sdk/compare/v3.0.3...v3.0.4) (2026-12-31)
+
+
+### 📚 Documentation
+
+* correct release history and SDK workflow badge ([3f07fc7](https://github.com/nemirlev/zenmoney-go-sdk/commit/3f07fc7454129a31423fa983fa4ff7fac630c8e7))
+* explain release approval, compatibility checks and recovery ([0a3bf2b](https://github.com/nemirlev/zenmoney-go-sdk/commit/0a3bf2ba7b11fd63389cf18cfbc0dfad485c6077))
+
+
+### 👷 Continuous Integration
+
+* check the SDK module path and exported Go API against release tags ([ad4fa38](https://github.com/nemirlev/zenmoney-go-sdk/commit/ad4fa38c2f0548e63783633c47dc427f2839b4e6))
+* gate Release Please on tested main commits and CodeQL ([6612797](https://github.com/nemirlev/zenmoney-go-sdk/commit/661279767934a2e650fb21c0c0d9ba9b0b9a2196))
+* isolate coverage and check module hygiene and vulnerabilities ([40654ed](https://github.com/nemirlev/zenmoney-go-sdk/commit/40654edcddc31f8c549ebbd9bc8e72fa553015c8))
+* pin actions to verified commits and track updates with Dependabot ([76c4211](https://github.com/nemirlev/zenmoney-go-sdk/commit/76c4211968a05142277fa50c134a4c369df40862))
+* require owner review for release automation and metadata ([644a350](https://github.com/nemirlev/zenmoney-go-sdk/commit/644a350375799a146213c574f7b075f03ba82387))
+
 ## [3.0.3](https://github.com/nemirlev/zenmoney-go-sdk/compare/v3.0.2...v3.0.3) (2026-12-31)
 
 
