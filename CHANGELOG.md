@@ -5,6 +5,13 @@
 - Update Go version and dependencies
 - Update Go version on github actions
 - Update CI workflow actions and matrix usage
+## [3.0.3](https://github.com/nemirlev/zenmoney-go-sdk/compare/v3.0.2...v3.0.3) (2026-12-31)
+
+
+### 🛠️ Build System
+
+* require Go 1.27 and update test dependencies ([acbce97](https://github.com/nemirlev/zenmoney-go-sdk/commit/acbce97be2dd9bef41a5b8070f7a9f9b3cc7fb53)), closes [#25](https://github.com/nemirlev/zenmoney-go-sdk/issues/25)
+
 ## [3.0.2](https://github.com/nemirlev/zenmoney-go-sdk/compare/v3.0.1...v3.0.2) (2026-08-25)
 
 
