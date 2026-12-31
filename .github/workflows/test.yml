@@ -2,34 +2,39 @@ name: Build and Test
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   lint:
     name: Lint
     runs-on: ubuntu-latest
-
+    timeout-minutes: 10
     steps:
-      - name: Check out code
+      - &checkout
+        name: Check out code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Set up Go
+      - &setup-go
+        name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
           check-latest: true
           cache-dependency-path: go.sum
 
-      - name: Lint by go vet
-        run: go vet ./...
-
-      - name: Lint by golangci-lint
-        uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
+      - run: go mod tidy -diff
+      - run: go vet ./...
+      - uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
           version: v2.16.0
 
@@ -40,37 +45,39 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
     name: Test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-
+    timeout-minutes: 15
     steps:
-      - name: Check out code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-          check-latest: true
-          cache-dependency-path: go.sum
-
-      - name: Run unit tests
-        run: go test -v ./...
-
-      - name: Generate coverage report
+      - *checkout
+      - *setup-go
+      - run: go test -v ./...
+      - name: Run race detector
         if: runner.os == 'Linux'
+        run: go test -race ./...
+
+  vulnerabilities:
+    name: Vulnerabilities
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - *setup-go
+      - name: Check reachable vulnerabilities
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
+  coverage:
+    name: Coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - *setup-go
+      - name: Generate coverage report
         run: >-
           go test
           -coverpkg=./api,./errors,./internal/client
           -coverprofile=coverage.txt
           ./api ./errors ./internal/client ./models
-
-      - name: Run race detector
-        if: runner.os == 'Linux'
-        run: go test -race ./...
-
       - name: Upload coverage report to Codecov
-        if: runner.os == 'Linux'
         uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
