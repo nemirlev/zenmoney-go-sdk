@@ -84,3 +84,18 @@ jobs:
           files: ./coverage.txt
           disable_search: true
           fail_ci_if_error: true
+
+  compatibility:
+    name: API compatibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out release tags and history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - *setup-go
+      - run: bash .github/scripts/check-api.sh
+      - name: Replay compatibility regressions
+        run: bash .github/scripts/test-api.sh
