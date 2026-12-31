@@ -1,4 +1,9 @@
-# A release PR changes both files, so publishing requires the repository owner's review.
+# Release metadata and all checks that guard publication.
 /.github/CODEOWNERS @nemirlev
-/CHANGELOG.md @nemirlev
+/.github/workflows/ @nemirlev
+/.github/scripts/ @nemirlev
+/.github/dependabot.yml @nemirlev
+/release-please-config.json @nemirlev
 /.release-please-manifest.json @nemirlev
+/CHANGELOG.md @nemirlev
+/codecov.yml @nemirlev
