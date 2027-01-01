@@ -81,24 +81,24 @@ func TestSyncSendsProvidedRequest(t *testing.T) {
 }
 
 func TestSyncSinceUsesPreviousTimestamp(t *testing.T) {
-	lastSync := time.Date(2025, 2, 3, 4, 5, 6, 0, time.UTC)
+	previous := models.Response{ServerTimestamp: 4_294_967_296}
 	httpClient := &http.Client{
 		Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
 			var got models.Request
 			require.NoError(t, json.NewDecoder(req.Body).Decode(&got))
-			require.Equal(t, lastSync.Unix(), got.ServerTimestamp)
+			require.Equal(t, previous.ServerTimestamp, got.ServerTimestamp)
 			require.Greater(t, got.CurrentClientTimestamp, int64(0))
 
-			return jsonResponse(`{"serverTimestamp":1738555600}`), nil
+			return jsonResponse(`{"serverTimestamp":4294967297}`), nil
 		}),
 	}
 	client, err := api.NewClient("test-token", api.WithHTTPClient(httpClient))
 	require.NoError(t, err)
 
-	response, err := client.SyncSince(context.Background(), lastSync)
+	response, err := client.SyncSince(context.Background(), previous.Cursor())
 
 	require.NoError(t, err)
-	require.Equal(t, int64(1_738_555_600), response.ServerTimestamp)
+	require.Equal(t, int64(4_294_967_297), response.ServerTimestamp)
 }
 
 func TestForceSyncEntitiesCompatibilityWrapper(t *testing.T) {

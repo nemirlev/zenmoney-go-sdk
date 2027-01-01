@@ -1,5 +1,7 @@
 package models
 
+import "time"
+
 // Deletion - information about a deleted object. Some objects, such as Transaction, ReminderMarker, Budget, can be marked as deleted within themselves, but all user objects that have an id can be permanently deleted through deletion. When receiving a deletion object, the receiving party must delete this object on their side.
 // Example:
 // Suppose the client completely deleted the operation with id '7DE41EB0-3C61-4DB2-BAE8-BDB2A6A46604'. Then in Diff, the following deletion object is transmitted:
@@ -54,6 +56,13 @@ type Response struct {
 	ReminderMarker  []ReminderMarker `json:"reminderMarker,omitempty"`
 	Transaction     []Transaction    `json:"transaction,omitempty"`
 	Deletion        []Deletion       `json:"deletion,omitempty"`
+}
+
+// Cursor converts the server's Unix seconds for SyncSince or
+// ForceSyncEntitiesSince. A zero Response yields the Unix epoch.
+// Persist the cursor together with all successfully applied changes.
+func (r Response) Cursor() time.Time {
+	return time.Unix(r.ServerTimestamp, 0).UTC()
 }
 
 type Request struct {

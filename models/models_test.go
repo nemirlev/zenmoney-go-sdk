@@ -8,10 +8,20 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/nemirlev/zenmoney-go-sdk/v3/models"
 	"github.com/stretchr/testify/require"
 )
+
+func TestResponseCursor(t *testing.T) {
+	require.Equal(t, time.Unix(0, 0).UTC(), models.Response{}.Cursor())
+	resp := models.Response{ServerTimestamp: 4_294_967_296}
+	require.Equal(t, time.Date(2106, 2, 7, 6, 28, 16, 0, time.UTC), resp.Cursor())
+	data, err := json.Marshal(resp)
+	require.NoError(t, err)
+	require.JSONEq(t, `{"serverTimestamp":4294967296}`, string(data))
+}
 
 func TestResponseMatchesTrackedDiffFixture(t *testing.T) {
 	payload, err := os.ReadFile("../example.json")
