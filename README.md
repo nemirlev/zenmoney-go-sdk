@@ -133,6 +133,21 @@ request starts and outcomes; `WARN` records describe scheduled retries.
 - Custom sync with specific parameters
 - Suggestions for categories and operation merchants
 
+### Partial suggestions
+
+Use `SuggestPartial` or `SuggestPartialBatch` with `models.SuggestRequest` to
+send only selected transaction fields. Nil fields are omitted. Use pointers
+for explicit zero values and `[]string{}` for an empty tag list.
+
+```go
+suggestion, err := client.SuggestPartial(ctx, models.SuggestRequest{
+    Payee: new("Coffee shop"),
+})
+```
+
+This sends only `{"payee":"Coffee shop"}`. The original `Suggest`,
+`SuggestBatch` and sync writes still send full `models.Transaction` values.
+
 ## Error Handling
 
 The SDK provides structured error types for better error handling:
