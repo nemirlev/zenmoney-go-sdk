@@ -1,5 +1,26 @@
 # Changelog
 
+## [3.4.0](https://github.com/nemirlev/zenmoney-go-sdk/compare/v3.3.0...v3.4.0) (2027-01-01)
+
+
+### 🚀 Features
+
+* apply permanent deletions after sync updates ([#89](https://github.com/nemirlev/zenmoney-go-sdk/issues/89)) ([0aa9bca](https://github.com/nemirlev/zenmoney-go-sdk/commit/0aa9bca5cb7476a3767de7c0ac4cd2a3b7118022))
+* define atomic storage for incremental sync ([#86](https://github.com/nemirlev/zenmoney-go-sdk/issues/86)) ([c367ea8](https://github.com/nemirlev/zenmoney-go-sdk/commit/c367ea8de59c91767d6f60c8259823c9162ebb35))
+* expose the sync response cursor in UTC ([#85](https://github.com/nemirlev/zenmoney-go-sdk/issues/85)) ([e2c793e](https://github.com/nemirlev/zenmoney-go-sdk/commit/e2c793e20e478ffdf4f5e34c5e351bd3c7fd9f76))
+* resolve pending edits during incremental pulls ([#90](https://github.com/nemirlev/zenmoney-go-sdk/issues/90)) ([2122b94](https://github.com/nemirlev/zenmoney-go-sdk/commit/2122b949690c7c246c2a475c5ab792bae3d65c9e))
+* resume incremental pulls from committed server cursors ([#88](https://github.com/nemirlev/zenmoney-go-sdk/issues/88)) ([c60f02f](https://github.com/nemirlev/zenmoney-go-sdk/commit/c60f02fb70986700ae9431888049910a363cafa9))
+
+
+### 🧪 Testing
+
+* verify sync recovery after interruption and replay ([#91](https://github.com/nemirlev/zenmoney-go-sdk/issues/91)) ([43b459c](https://github.com/nemirlev/zenmoney-go-sdk/commit/43b459cdb06dec5cf677adbefaceaf770f1bcdc8))
+
+
+### 📚 Documentation
+
+* demonstrate durable incremental sync with SQLite ([#92](https://github.com/nemirlev/zenmoney-go-sdk/issues/92)) ([2912364](https://github.com/nemirlev/zenmoney-go-sdk/commit/29123641dabba86f08711ab45113a3e98360cdcd))
+
 ## [3.3.0](https://github.com/nemirlev/zenmoney-go-sdk/compare/v3.2.0...v3.3.0) (2027-01-01)
 
 
