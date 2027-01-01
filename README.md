@@ -1,4 +1,6 @@
-# ZenMoney API GO SDK.
+# ZenMoney Go SDK
+
+[Русская версия](README.ru.md)
 
 [![Go Reference](https://pkg.go.dev/badge/github.com/nemirlev/zenmoney-go-sdk/v3.svg)](https://pkg.go.dev/github.com/nemirlev/zenmoney-go-sdk/v3)
 [![Build and Test](https://img.shields.io/github/actions/workflow/status/nemirlev/zenmoney-go-sdk/test.yml?branch=main)](https://github.com/nemirlev/zenmoney-go-sdk/actions/workflows/test.yml)
@@ -22,15 +24,28 @@ ZenMoney's financial data synchronization API, including accounts, transactions,
 
 ## Installation
 
-```bash
-go get github.com/nemirlev/zenmoney-go-sdk/v3
+This guide uses SDK `v3.4.0` and Go 1.27 or newer. Live requests require
+a ZenMoney account. Run these commands in an empty directory. Skip the
+first command if your project already has a `go.mod` file.
+
+```sh
+go mod init example.org/zenmoney-demo
+go get github.com/nemirlev/zenmoney-go-sdk/v3@v3.4.0
 ```
 
 ## Quick Start
 
-[Obtain a ZenMoney access token](docs/oauth.md) and set `ZENMONEY_TOKEN`
-in the shell that runs your program. The [example instructions](examples/README.md#running-the-api-examples)
-show how to supply it without putting it in your shell history.
+[Obtain a ZenMoney access token](docs/oauth.md) and enter the raw
+`access_token` at the hidden Bash prompt. Keep it out of source files and logs.
+
+```bash
+read -rsp 'ZenMoney access token: ' ZENMONEY_TOKEN
+echo
+export ZENMONEY_TOKEN
+```
+
+Save the following program as `main.go` and run `go run .` in the same shell.
+It downloads the full snapshot and prints only counts.
 
 ```go
 package main
@@ -65,6 +80,11 @@ func main() {
 	log.Printf("Received %d accounts and %d transactions", len(resp.Account), len(resp.Transaction))
 }
 ```
+
+For the next read, pass the server cursor to `client.SyncSince(ctx, resp.Cursor())`.
+See the [sync example](examples/sync/main.go) and its [run instructions](examples/README.md#running-the-api-examples)
+for a complete program. In an application, [save the cursor with the changes](#incremental-sync-with-local-storage).
+Run `unset ZENMONEY_TOKEN` when you finish.
 
 ## Configuration Options
 
@@ -296,13 +316,13 @@ respects cancellation and an overall caller deadline.
 
 Check out the [examples](./examples) directory for more detailed usage examples:
 
-- Basic usage
-- Configuration options
-- Sync operations
+- [Basic usage](examples/basic/main.go)
+- [Configuration options](examples/configuration/main.go)
+- [Sync operations](examples/sync/main.go)
 - [Create, edit and remove a transaction locally](examples/README.md#local-transaction-example)
-- Error handling
-- Working with budgets
-- Working with merchants
+- [Error handling](examples/error_handling/main.go)
+- [Working with budgets](examples/budget/main.go)
+- [Working with merchants](examples/merchant/main.go)
 
 ## API Documentation
 
