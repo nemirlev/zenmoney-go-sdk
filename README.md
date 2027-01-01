@@ -277,6 +277,7 @@ Check out the [examples](./examples) directory for more detailed usage examples:
 - Basic usage
 - Configuration options
 - Sync operations
+- [Create, edit and remove a transaction locally](examples/README.md#local-transaction-example)
 - Error handling
 - Working with budgets
 - Working with merchants
