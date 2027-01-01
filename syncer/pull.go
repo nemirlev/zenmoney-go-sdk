@@ -48,12 +48,22 @@ func Pull(ctx context.Context, client Client, store Store, dataset string) error
 	if resp.ServerTimestamp <= 0 || resp.ServerTimestamp < from.ServerTimestamp {
 		return errors.New("syncer: invalid or regressing server timestamp")
 	}
-	if len(resp.Deletion) != 0 {
-		return errors.New("syncer: permanent deletions not yet supported")
-	}
 	err = store.Update(ctx, dataset, from, func(tx Tx) error {
 		if err := applyUpdates(ctx, tx, resp); err != nil {
 			return err
+		}
+		// A permanent deletion takes precedence over an update in this diff.
+		for _, d := range resp.Deletion {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			key, err := deletionKey(d)
+			if err != nil {
+				return err
+			}
+			if err := tx.Delete(key); err != nil {
+				return fmt.Errorf("delete %s: %w", key.Type, err)
+			}
 		}
 		if err := ctx.Err(); err != nil {
 			return err
@@ -64,6 +74,21 @@ func Pull(ctx context.Context, client Client, store Store, dataset string) error
 		return fmt.Errorf("syncer: commit diff: %w", err)
 	}
 	return nil
+}
+
+// Only user entities with IDs support permanent removal. Marked
+// transactions and reminder markers are ordinary versioned updates.
+func deletionKey(d models.Deletion) (Key, error) {
+	if d.User <= 0 || d.ID == "" {
+		return Key{}, errors.New("incomplete deletion key")
+	}
+	switch kind := models.EntityType(d.Object); kind {
+	case models.EntityTypeAccount, models.EntityTypeTag, models.EntityTypeMerchant,
+		models.EntityTypeReminder, models.EntityTypeReminderMarker, models.EntityTypeTransaction:
+		return Key{Type: kind, User: d.User, ID: d.ID}, nil
+	default:
+		return Key{}, errors.New("unsupported deletion type")
+	}
 }
 
 func applyUpdates(ctx context.Context, tx Tx, resp models.Response) error {

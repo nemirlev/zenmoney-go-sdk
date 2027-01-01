@@ -22,6 +22,19 @@ The SDK timeout covers the request. Pass a context with a deadline to
 bound storage operations too. A missing, nonpositive or regressing server
 timestamp fails the pull. An empty diff can still advance the cursor.
 
+## Deletions
+
+Store transactions with `Deleted == true` and reminder markers with
+`State == "deleted"` as complete rows. Exclude these rows from active
+views. A later update can restore them.
+
+Apply entity updates first, then [permanent deletions](https://github.com/zenmoney/ZenPlugins/wiki/ZenMoney-API#diff-object).
+For the same key a permanent deletion wins. Match the dataset, object
+type, user and ID exactly. Removing an absent row succeeds. Only accounts,
+tags, merchants, reminders, reminder markers and transactions have user
+IDs and object IDs for permanent deletion. An unknown or incomplete key
+aborts the whole pull.
+
 ## Writing a Store adapter
 
 1. Index checkpoints by dataset and rows by (dataset, type, user, ID).
