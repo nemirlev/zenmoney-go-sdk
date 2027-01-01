@@ -5,6 +5,23 @@ Keep that name stable across restarts. The optional `syncer` package depends
 only on the standard library and SDK models. The HTTP client knows nothing
 about your database.
 
+## Pulling changes
+
+Call `syncer.Pull(ctx, client, store, dataset)` with an `*api.Client`.
+Serialize pulls for each dataset, including across processes. Two
+responses can share a timestamp. The checkpoint comparison detects a
+different cursor but cannot distinguish two writes at the same second.
+
+The first request fetches a full snapshot. Later calls fetch only changes
+since the last committed response. Rows absent from a diff stay in place.
+System entities have user zero and decimal IDs. Budgets use the JSON
+encoding of `[date, tag]` as their ID, including a literal `null` for a
+missing tag. Decode each record's `Data` into the corresponding SDK model.
+
+The SDK timeout covers the request. Pass a context with a deadline to
+bound storage operations too. A missing, nonpositive or regressing server
+timestamp fails the pull. An empty diff can still advance the cursor.
+
 ## Writing a Store adapter
 
 1. Index checkpoints by dataset and rows by (dataset, type, user, ID).
