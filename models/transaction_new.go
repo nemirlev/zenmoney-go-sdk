@@ -61,6 +61,31 @@ func singleAccount(user int, account string, instrument int) Transaction {
 	}
 }
 
+// TransferSide describes one account and the positive amount in its instrument.
+type TransferSide struct {
+	Account    string
+	Instrument int
+	Amount     float64
+}
+
+// NewTransfer debits source and credits destination using the defaults of
+// NewExpense. Supply both amounts explicitly, including for currency exchanges.
+// The accounts must be distinct. No exchange rate is inferred.
+func NewTransfer(user int, source, destination TransferSide, opts ...TransactionOption) (Transaction, error) {
+	if source.Account == destination.Account {
+		return Transaction{}, invalidTransaction("outcomeAccount and incomeAccount must differ for a transfer")
+	}
+	return newTransaction(Transaction{
+		User:              user,
+		OutcomeAccount:    &source.Account,
+		OutcomeInstrument: source.Instrument,
+		Outcome:           source.Amount,
+		IncomeAccount:     destination.Account,
+		IncomeInstrument:  destination.Instrument,
+		Income:            destination.Amount,
+	}, opts...)
+}
+
 func newTransaction(tx Transaction, opts ...TransactionOption) (Transaction, error) {
 	now := time.Now()
 	options := transactionOptions{date: now.Format(time.DateOnly)}
