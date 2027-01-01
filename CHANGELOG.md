@@ -1,5 +1,20 @@
 # Changelog
 
+## [3.2.0](https://github.com/nemirlev/zenmoney-go-sdk/compare/v3.1.1...v3.2.0) (2027-01-01)
+
+
+### 🚀 Features
+
+* expose Retry-After on HTTP 429 errors ([#75](https://github.com/nemirlev/zenmoney-go-sdk/issues/75)) ([cae0e47](https://github.com/nemirlev/zenmoney-go-sdk/commit/cae0e47a46594cd642ec604a871e563985ae86df)), closes [#40](https://github.com/nemirlev/zenmoney-go-sdk/issues/40)
+* send only supplied fields in partial suggestions ([#72](https://github.com/nemirlev/zenmoney-go-sdk/issues/72)) ([0eda310](https://github.com/nemirlev/zenmoney-go-sdk/commit/0eda310cbb4d7a4179eecf2a82adf52a9af3a0e9)), closes [#38](https://github.com/nemirlev/zenmoney-go-sdk/issues/38)
+* stream sync transactions through a callback ([#76](https://github.com/nemirlev/zenmoney-go-sdk/issues/76)) ([e1691ba](https://github.com/nemirlev/zenmoney-go-sdk/commit/e1691baa778718c89da963fd5d5e841ea3b26fd4)), closes [#42](https://github.com/nemirlev/zenmoney-go-sdk/issues/42)
+* support capped exponential backoff with jitter ([#74](https://github.com/nemirlev/zenmoney-go-sdk/issues/74)) ([09164e5](https://github.com/nemirlev/zenmoney-go-sdk/commit/09164e5b6ca61c16291bc95414ddf3f752a60a77)), closes [#39](https://github.com/nemirlev/zenmoney-go-sdk/issues/39)
+
+
+### 🧪 Testing
+
+* benchmark full sync with up to 100k transactions ([#71](https://github.com/nemirlev/zenmoney-go-sdk/issues/71)) ([7721629](https://github.com/nemirlev/zenmoney-go-sdk/commit/7721629bb9b29d6e0b82d522002eaa5b7154a0c1)), closes [#41](https://github.com/nemirlev/zenmoney-go-sdk/issues/41)
+
 ## [3.1.1](https://github.com/nemirlev/zenmoney-go-sdk/compare/v3.1.0...v3.1.1) (2027-01-01)
 
 
