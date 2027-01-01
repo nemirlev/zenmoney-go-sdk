@@ -220,6 +220,21 @@ values into issues, pull requests, test output or snapshots.
 4. Review the sanitized file for remaining private data, then run
    `go test ./models` before staging it.
 
+### Benchmarking full sync
+
+Run the benchmark from the repository root.
+
+```sh
+go test -run '^$' -bench FullSync -benchmem ./api
+```
+
+The benchmark generates deterministic responses with 1,000, 10,000 and
+100,000 transactions (686,526, 6,872,046 and 68,720,046 bytes respectively).
+Each iteration calls `FullSync` with a fresh in-memory body and a 128 MiB
+limit, then checks the row count and cursor. Payload generation is excluded
+from the timing. Compare throughput and allocated bytes per operation on the
+same machine and Go version.
+
 ## License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
