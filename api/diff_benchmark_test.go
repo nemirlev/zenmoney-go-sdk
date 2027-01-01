@@ -2,6 +2,7 @@ package api_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -46,6 +47,14 @@ func fullSyncPayload(b *testing.B, rows int) []byte {
 }
 
 func BenchmarkFullSync(b *testing.B) {
+	benchmarkFullSync(b, false)
+}
+
+func BenchmarkFullSyncStream(b *testing.B) {
+	benchmarkFullSync(b, true)
+}
+
+func benchmarkFullSync(b *testing.B, stream bool) {
 	for _, rows := range []int{1_000, 10_000, 100_000} {
 		b.Run(fmt.Sprintf("%d", rows), func(b *testing.B) {
 			payload := fullSyncPayload(b, rows)
@@ -64,12 +73,23 @@ func BenchmarkFullSync(b *testing.B) {
 			b.SetBytes(int64(len(payload)))
 			b.Logf("%d bytes", len(payload))
 			for b.Loop() {
-				resp, err := client.FullSync(b.Context())
+				var resp models.Response
+				count := 0
+				if stream {
+					req := models.Request{CurrentClientTimestamp: time.Now().Unix()}
+					resp, err = client.SyncTransactions(b.Context(), req, func(context.Context, models.Transaction) error {
+						count++
+						return nil
+					})
+				} else {
+					resp, err = client.FullSync(b.Context())
+					count = len(resp.Transaction)
+				}
 				if err != nil {
 					b.Fatal(err)
 				}
-				if len(resp.Transaction) != rows || resp.ServerTimestamp != benchmarkCursor {
-					b.Fatalf("decoded %d rows, cursor %d", len(resp.Transaction), resp.ServerTimestamp)
+				if count != rows || resp.ServerTimestamp != benchmarkCursor {
+					b.Fatalf("decoded %d rows, cursor %d", count, resp.ServerTimestamp)
 				}
 			}
 		})

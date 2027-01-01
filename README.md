@@ -143,6 +143,40 @@ request starts and outcomes; `WARN` records describe scheduled retries.
 - Custom sync with specific parameters
 - Suggestions for categories and operation merchants
 
+### Streaming transactions
+
+For large accounts, `SyncTransactions` accepts the same `models.Request` as
+`Sync`. Set `ServerTimestamp` to zero for a full sync or supply the last
+confirmed cursor for an incremental sync. This example counts transactions
+without keeping them in memory.
+
+```go
+var count int
+resp, err := client.SyncTransactions(ctx, models.Request{
+    CurrentClientTimestamp: time.Now().Unix(),
+}, func(ctx context.Context, tx models.Transaction) error {
+    count++
+    return nil
+})
+if err != nil {
+    return err
+}
+log.Printf("Received %d transactions and %d deletions", count, len(resp.Deletion))
+```
+
+The SDK calls the handler synchronously in response order. You can retain
+individual transactions. Use the callback context for blocking work so the
+SDK deadline and caller cancellation can interrupt it. Returning an error
+stops delivery and propagates that error. The response size limit still
+applies to the entire body.
+
+**Treat deliveries as provisional.** A later row, the cursor or the end of
+the response may be invalid. Errors return an empty response, including
+when some rows were already delivered. Stage rows until success or make
+replays safe. On success, `resp.Transaction` is nil. The other entities
+and deletions are held in memory and returned with `resp.ServerTimestamp`.
+Commit the rows, remaining changes and cursor together.
+
 ### Partial suggestions
 
 Use `SuggestPartial` or `SuggestPartialBatch` with `models.SuggestRequest` to
@@ -262,10 +296,23 @@ go test -run '^$' -bench FullSync -benchmem ./api
 
 The benchmark generates deterministic responses with 1,000, 10,000 and
 100,000 transactions (686,526, 6,872,046 and 68,720,046 bytes respectively).
-Each iteration calls `FullSync` with a fresh in-memory body and a 128 MiB
-limit, then checks the row count and cursor. Payload generation is excluded
-from the timing. Compare throughput and allocated bytes per operation on the
-same machine and Go version.
+Each iteration calls `FullSync` or `SyncTransactions` with a fresh in-memory
+body and a 128 MiB limit, then checks the row count and cursor. Payload
+generation is excluded from the timing. The streaming callback counts rows
+without retaining them.
+
+One run with Go 1.27.5 on an Apple M4 Max gave the following results.
+Allocated bytes are cumulative per operation. Peak memory depends on what
+the callback retains and on the size of the other entities.
+
+| Transactions | FullSync MB/op | Streaming MB/op | FullSync ms/op | Streaming ms/op |
+| ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 2.76 | 0.21 | 2.02 | 2.20 |
+| 10,000 | 29.23 | 1.94 | 17.95 | 22.25 |
+| 100,000 | 325.19 | 19.23 | 180.50 | 219.96 |
+
+Compare results on the same machine and Go version. Streaming used fewer
+bytes in this run and took more time per operation.
 
 ## License
 

@@ -47,3 +47,15 @@ func (c *Client) ForceSyncEntities(ctx context.Context, entityTypes ...models.En
 func (c *Client) ForceSyncEntitiesSince(ctx context.Context, lastSync time.Time, entityTypes ...models.EntityType) (models.Response, error) {
 	return c.internal.ForceSyncEntitiesSince(ctx, lastSync, entityTypes...)
 }
+
+// SyncTransactions sends the same request as Sync and calls consume once per
+// transaction in wire order. The callback runs synchronously with the operation
+// context and may retain the transaction. Return an error to stop immediately.
+//
+// On success the response contains the cursor, other entities and deletions.
+// Its Transaction slice is nil. On any failure the response is empty, even if
+// some transactions were delivered. Stage changes until success or make replay
+// safe, and only advance the cursor after committing all changes.
+func (c *Client) SyncTransactions(ctx context.Context, body models.Request, consume func(context.Context, models.Transaction) error) (models.Response, error) {
+	return c.internal.SyncTransactions(ctx, body, consume)
+}
