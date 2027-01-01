@@ -1,5 +1,19 @@
 # Changelog
 
+## [3.1.0](https://github.com/nemirlev/zenmoney-go-sdk/compare/v3.0.4...v3.1.0) (2027-01-01)
+
+
+### 🚀 Features
+
+* allow disabling retries for sync writes ([#67](https://github.com/nemirlev/zenmoney-go-sdk/issues/67)) ([14a80b1](https://github.com/nemirlev/zenmoney-go-sdk/commit/14a80b1d0f7c39d88ad8bdb4b0889d7447fdbdd2))
+* distinguish invalid API responses from invalid requests ([#63](https://github.com/nemirlev/zenmoney-go-sdk/issues/63)) ([a228330](https://github.com/nemirlev/zenmoney-go-sdk/commit/a2283303301209a9a24c7dc09a747be87e79dff4))
+
+
+### 🐛 Bug Fixes
+
+* require a positive server timestamp in sync responses ([#64](https://github.com/nemirlev/zenmoney-go-sdk/issues/64)) ([a2f6058](https://github.com/nemirlev/zenmoney-go-sdk/commit/a2f6058b4b7fb7fd6cb87feeea090e9bebd14f9a))
+* validate SuggestBatch result counts ([#66](https://github.com/nemirlev/zenmoney-go-sdk/issues/66)) ([edd1777](https://github.com/nemirlev/zenmoney-go-sdk/commit/edd17773249c2dc2c0aa85bcab93015bbd18ee0a))
+
 ## [3.0.4](https://github.com/nemirlev/zenmoney-go-sdk/compare/v3.0.3...v3.0.4) (2026-12-31)
 
 
