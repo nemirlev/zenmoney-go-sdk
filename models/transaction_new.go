@@ -1,0 +1,65 @@
+package models
+
+import (
+	"slices"
+	"time"
+	"uuid"
+)
+
+type transactionOptions struct {
+	date  string
+	payee string
+	tags  []string
+}
+
+// TransactionOption sets optional fields on a new transaction. Options apply
+// in order, with the last value for each field taking precedence.
+type TransactionOption func(*transactionOptions)
+
+// WithDate sets the operation date (YYYY-MM-DD) without changing the creation
+// or modification time. The default is today's date in the local time zone.
+func WithDate(date string) TransactionOption {
+	return func(o *transactionOptions) { o.date = date }
+}
+
+// WithPayee sets the transaction's payee.
+func WithPayee(payee string) TransactionOption {
+	return func(o *transactionOptions) { o.payee = payee }
+}
+
+// WithTags sets the transaction's category IDs.
+func WithTags(ids ...string) TransactionOption {
+	tags := slices.Clone(ids)
+	return func(o *transactionOptions) { o.tags = slices.Clone(tags) }
+}
+
+// NewExpense builds a validated expense locally. Both sides reference the same
+// account and instrument. The positive amount becomes outcome and income is zero.
+// Each call generates a new UUID and sets created and changed to the same Unix
+// second. Keep the returned transaction when retrying a write.
+func NewExpense(user int, account string, instrument int, amount float64, opts ...TransactionOption) (Transaction, error) {
+	return newTransaction(Transaction{
+		User:          user,
+		IncomeAccount: account, OutcomeAccount: &account,
+		IncomeInstrument: instrument, OutcomeInstrument: instrument,
+		Outcome: amount,
+	}, opts...)
+}
+
+func newTransaction(tx Transaction, opts ...TransactionOption) (Transaction, error) {
+	now := time.Now()
+	options := transactionOptions{date: now.Format(time.DateOnly)}
+	for _, opt := range opts {
+		if opt == nil {
+			return Transaction{}, invalidTransaction("nil transaction option")
+		}
+		opt(&options)
+	}
+	tx.ID = uuid.NewV4().String()
+	tx.Created, tx.Changed = now.Unix(), now.Unix()
+	tx.Date, tx.Payee, tx.Tag = options.date, options.payee, options.tags
+	if err := tx.ValidateForWrite(); err != nil {
+		return Transaction{}, err
+	}
+	return tx, nil
+}
