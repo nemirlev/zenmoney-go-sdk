@@ -1,79 +1,79 @@
 {
-  "serverTimestamp": 1728418637,
+  "serverTimestamp": 1741448400,
   "instrument": [
     {
-      "id": 1,
-      "title": "Доллар США",
-      "shortTitle": "USD",
+      "id": 7,
+      "title": "Тестовый доллар",
+      "shortTitle": "XTS",
       "symbol": "$",
-      "rate": 96.0649,
-      "changed": 1728348303
+      "rate": 73.4825,
+      "changed": 1740996000
     }
   ],
   "country": [
     {
-      "id": 1,
-      "title": "Россия",
-      "currency": 2,
-      "domain": "ru"
+      "id": 7,
+      "title": "Примерия",
+      "currency": 4,
+      "domain": "xx"
     }
   ],
   "company": [
     {
-      "id": 3,
-      "title": "Альфа-Банк",
-      "www": "alfabank.ru",
-      "country": 1,
+      "id": 8,
+      "title": "Пример-Банк",
+      "www": "bank.example.org",
+      "country": 7,
       "fullTitle": null,
-      "changed": 1371739202,
+      "changed": 1733824800,
       "deleted": false,
-      "countryCode": "RU"
+      "countryCode": "XX"
     }
   ],
   "user": [
     {
-      "id": 784712,
-      "country": 1,
-      "login": "levnemir",
+      "id": 826401,
+      "country": 7,
+      "login": "demoalex",
       "parent": null,
-      "countryCode": "RU",
-      "email": "levnemir@yandex.ru",
-      "changed": 1703967022,
-      "currency": 2,
-      "paidTill": 4797848907,
+      "countryCode": "XX",
+      "email": "demoalex@example.org",
+      "changed": 1738418400,
+      "currency": 4,
+      "paidTill": 4733510400,
       "monthStartDay": 1,
       "isForecastEnabled": true,
       "planBalanceMode": "balance",
       "planSettings": "[]",
-      "subscription": "10YearsSubscription",
+      "subscription": "12YearsSubscription",
       "subscriptionRenewalDate": null
     }
   ],
   "account": [
     {
-      "id": "51fdec06-5993-4060-a70f-5a4719825ff7",
-      "user": 784712,
-      "instrument": 2,
+      "id": "00000001-0000-4000-8000-000000000001",
+      "user": 826401,
+      "instrument": 4,
       "type": "ccard",
       "role": null,
       "private": false,
       "savings": false,
-      "title": "Tinkoff Лю",
+      "title": "Учебная карта",
       "inBalance": true,
       "creditLimit": 0,
       "startBalance": 0,
       "balance": 0,
-      "company": 4902,
+      "company": 8123,
       "archive": false,
       "enableCorrection": true,
       "balanceCorrectionType": "request",
       "startDate": null,
       "capitalization": null,
       "percent": null,
-      "changed": 1728403929,
+      "changed": 1741176000,
       "syncID": [
-        "9978",
-        "1296"
+        "1256",
+        "7842"
       ],
       "enableSMS": true,
       "endDateOffset": null,
@@ -84,29 +84,29 @@
   ],
   "tag": [
     {
-      "id": "3d52459b-3a08-4bda-8a10-f26c6699599a",
-      "user": 784712,
-      "changed": 1569071943,
-      "icon": "5003_portrait_mode",
+      "id": "00000002-0000-4000-8000-000000000001",
+      "user": 826401,
+      "changed": 1735920000,
+      "icon": "7312_shopping_book",
       "budgetIncome": false,
       "budgetOutcome": true,
       "required": false,
       "color": null,
       "picture": null,
-      "title": "Забота о себе",
+      "title": "Книги и журналы",
       "showIncome": false,
       "showOutcome": true,
       "parent": null,
-      "staticId": "69"
+      "staticId": "84"
     }
   ],
   "budget": [
     {
-      "user": 784712,
-      "changed": 1727015084,
-      "date": "2024-10-01",
-      "tag": "fa2dd7d5-61db-4532-98c3-3d0c16a3b6b5",
-      "income": 464000,
+      "user": 826401,
+      "changed": 1740754800,
+      "date": "2025-03-01",
+      "tag": "00000003-0000-4000-8000-000000000001",
+      "income": 145600,
       "outcome": 0,
       "incomeLock": false,
       "outcomeLock": false,
@@ -116,92 +116,92 @@
   ],
   "merchant": [
     {
-      "id": "37f3740f-8e96-4b62-86ad-9b139af4cb7f",
-      "user": 784712,
-      "title": "Игрушки",
-      "changed": 1706035685
+      "id": "00000004-0000-4000-8000-000000000001",
+      "user": 826401,
+      "title": "Лавка сказок",
+      "changed": 1738915200
     }
   ],
   "reminder": [
     {
-      "id": "5de1bb6a-9e97-41ad-a18f-a994ea9e1381",
-      "user": 784712,
-      "income": 82000,
+      "id": "00000005-0000-4000-8000-000000000001",
+      "user": 826401,
+      "income": 32650,
       "outcome": 0,
-      "changed": 1634054194,
-      "incomeInstrument": 2,
-      "outcomeInstrument": 2,
+      "changed": 1736762400,
+      "incomeInstrument": 4,
+      "outcomeInstrument": 4,
       "step": 0,
       "points": [
         0
       ],
       "tag": [
-        "55f1ba25-abd8-400b-a101-61784700c275"
+        "00000006-0000-4000-8000-000000000001"
       ],
-      "startDate": "2021-12-30",
+      "startDate": "2025-01-15",
       "endDate": null,
       "notify": false,
       "interval": null,
-      "incomeAccount": "9b9fb2d9-11c1-4c62-994b-157246a8b4e3",
-      "outcomeAccount": "9b9fb2d9-11c1-4c62-994b-157246a8b4e3",
-      "comment": "Зарплата ВШЭ",
+      "incomeAccount": "00000007-0000-4000-8000-000000000001",
+      "outcomeAccount": "00000007-0000-4000-8000-000000000001",
+      "comment": "Учебный проект",
       "payee": null,
       "merchant": null
     }
   ],
   "reminderMarker": [
     {
-      "id": "6630a452-2f87-4bee-b07e-ab4f97b4f0ff",
-      "user": 784712,
-      "date": "2024-07-05",
-      "income": 16443,
+      "id": "00000008-0000-4000-8000-000000000001",
+      "user": 826401,
+      "date": "2025-02-15",
+      "income": 34050,
       "outcome": 0,
-      "changed": 1724236649,
-      "incomeInstrument": 2,
-      "outcomeInstrument": 2,
+      "changed": 1739620800,
+      "incomeInstrument": 4,
+      "outcomeInstrument": 4,
       "state": "deleted",
       "isForecast": false,
-      "reminder": "116c0f01-9115-4c96-88b6-9a03f4061466",
-      "incomeAccount": "bab6e3b3-2439-4787-82e6-bea981fdcc71",
-      "outcomeAccount": "bab6e3b3-2439-4787-82e6-bea981fdcc71",
-      "comment": "ММУ",
+      "reminder": "00000009-0000-4000-8000-000000000001",
+      "incomeAccount": "00000010-0000-4000-8000-000000000001",
+      "outcomeAccount": "00000010-0000-4000-8000-000000000001",
+      "comment": "Премия",
       "payee": null,
       "merchant": null,
       "notify": false,
       "tag": [
-        "55f1ba25-abd8-400b-a101-61784700c275"
+        "00000006-0000-4000-8000-000000000001"
       ]
     }
   ],
   "transaction": [
     {
-      "id": "b0a835e4-e657-4a00-a99a-a7936b302e0a",
-      "user": 784712,
-      "date": "2020-07-16",
-      "income": 375,
-      "outcome": 375,
-      "changed": 1702577959,
-      "incomeInstrument": 2,
-      "outcomeInstrument": 2,
-      "created": 1594904732,
-      "originalPayee": "Максим Святославович С.",
+      "id": "00000011-0000-4000-8000-000000000001",
+      "user": 826401,
+      "date": "2025-01-09",
+      "income": 475,
+      "outcome": 475,
+      "changed": 1737367200,
+      "incomeInstrument": 4,
+      "outcomeInstrument": 4,
+      "created": 1736425800,
+      "originalPayee": "Книжный киоск № 7",
       "deleted": true,
       "viewed": false,
       "hold": false,
       "qrCode": null,
       "source": "plugin",
-      "incomeAccount": "db63b8fd-e0ca-40cc-8fc1-cc6fb1125f17",
+      "incomeAccount": "00000012-0000-4000-8000-000000000001",
       "outcomeAccount": null,
       "tag": null,
       "comment": null,
-      "payee": "Максим Святославович С.",
+      "payee": "Книжный киоск № 7",
       "opIncome": 0,
       "opOutcome": 0,
       "opIncomeInstrument": null,
       "opOutcomeInstrument": null,
       "latitude": null,
       "longitude": null,
-      "merchant": "47912c0d-6d4f-45e6-85ff-9fa4b4aded05",
+      "merchant": "00000013-0000-4000-8000-000000000001",
       "incomeBankID": null,
       "outcomeBankID": null,
       "reminderMarker": null

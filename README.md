@@ -203,6 +203,23 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 
 See the [release guide](docs/releases.md) for CI checks, compatibility rules and publishing steps.
 
+### Updating the diff fixture
+
+`example.json` is a synthetic sample used by `TestResponseMatchesTrackedDiffFixture`.
+Keep raw exports and ID mappings outside the repository. Never paste source
+values into issues, pull requests, test output or snapshots.
+
+1. Replace logins, email addresses, names, URLs, free text, bank identifiers,
+   amounts and dates locally. Use reserved domains such as `example.org`.
+2. Map each distinct ID to a synthetic ID of the same format. Reuse it for
+   every reference, including IDs in arrays. A partial diff can reference
+   entities outside the sample. Keep those references distinct.
+3. Compare the two samples locally by JSON path, type, array length, null
+   position and groups of paths sharing an ID. Preserve missing keys,
+   non-ASCII text, decimal precision, zeros and timestamps beyond 32 bits.
+4. Review the sanitized file for remaining private data, then run
+   `go test ./models` before staging it.
+
 ## License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
