@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.1.1](https://github.com/nemirlev/zenmoney-go-sdk/compare/v3.1.0...v3.1.1) (2027-01-01)
+
+
+### 🧪 Testing
+
+* cover transaction JSON round trips ([#70](https://github.com/nemirlev/zenmoney-go-sdk/issues/70)) ([731876d](https://github.com/nemirlev/zenmoney-go-sdk/commit/731876d69b2ecfdc54d116a3e01db5257c87d12b))
+* pseudonymize the tracked diff fixture ([#68](https://github.com/nemirlev/zenmoney-go-sdk/issues/68)) ([d1d3491](https://github.com/nemirlev/zenmoney-go-sdk/commit/d1d349141b0dbf86cd945f70966cf2c43eca6b45))
+
 ## [3.1.0](https://github.com/nemirlev/zenmoney-go-sdk/compare/v3.0.4...v3.1.0) (2027-01-01)
 
 
