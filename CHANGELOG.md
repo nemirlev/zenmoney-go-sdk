@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.0.0](https://github.com/nemirlev/zenmoney-go-sdk/compare/v3.4.1...v4.0.0) (2027-01-01)
+
+
+### 📚 Documentation
+
+* define lossless nullable fields for v4 ([#99](https://github.com/nemirlev/zenmoney-go-sdk/issues/99)) ([493d3a3](https://github.com/nemirlev/zenmoney-go-sdk/commit/493d3a3ccae9b836166bd15201f8dfd7238cd2c3)), closes [#61](https://github.com/nemirlev/zenmoney-go-sdk/issues/61)
+* evaluate exact decimal amounts for v4 ([#97](https://github.com/nemirlev/zenmoney-go-sdk/issues/97)) ([288b894](https://github.com/nemirlev/zenmoney-go-sdk/commit/288b894007a8b2d9e7e20dc81713494d0023698e)), closes [#60](https://github.com/nemirlev/zenmoney-go-sdk/issues/60)
+
 ## [3.4.1](https://github.com/nemirlev/zenmoney-go-sdk/compare/v3.4.0...v3.4.1) (2027-01-01)
 
 
