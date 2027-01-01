@@ -1,5 +1,22 @@
 # Changelog
 
+## [3.3.0](https://github.com/nemirlev/zenmoney-go-sdk/compare/v3.2.0...v3.3.0) (2027-01-01)
+
+
+### 🚀 Features
+
+* classify income, expenses and transfers ([#77](https://github.com/nemirlev/zenmoney-go-sdk/issues/77)) ([9b22398](https://github.com/nemirlev/zenmoney-go-sdk/commit/9b22398431f33790dd2f22fdbe35c4e30e756dd9)), closes [#44](https://github.com/nemirlev/zenmoney-go-sdk/issues/44)
+* construct expenses with a stable UUID and timestamps ([#80](https://github.com/nemirlev/zenmoney-go-sdk/issues/80)) ([15cf7e1](https://github.com/nemirlev/zenmoney-go-sdk/commit/15cf7e1225bf7af1a4658b5868eebb9874de12c7)), closes [#46](https://github.com/nemirlev/zenmoney-go-sdk/issues/46)
+* construct same-account income transactions ([#81](https://github.com/nemirlev/zenmoney-go-sdk/issues/81)) ([06fabff](https://github.com/nemirlev/zenmoney-go-sdk/commit/06fabff5b08fbc379fcfce2b1655532027cb7266)), closes [#47](https://github.com/nemirlev/zenmoney-go-sdk/issues/47)
+* construct transfers with explicit source and destination ([#82](https://github.com/nemirlev/zenmoney-go-sdk/issues/82)) ([618f8d7](https://github.com/nemirlev/zenmoney-go-sdk/commit/618f8d7e05d047d624361ebc828171f594bde589)), closes [#48](https://github.com/nemirlev/zenmoney-go-sdk/issues/48)
+* submit a single transaction through the diff API ([#83](https://github.com/nemirlev/zenmoney-go-sdk/issues/83)) ([04335dc](https://github.com/nemirlev/zenmoney-go-sdk/commit/04335dc9ca1c7623fc2450792fd941b4492a285c)), closes [#49](https://github.com/nemirlev/zenmoney-go-sdk/issues/49)
+* validate complete transactions before writing ([#78](https://github.com/nemirlev/zenmoney-go-sdk/issues/78)) ([77df0bc](https://github.com/nemirlev/zenmoney-go-sdk/commit/77df0bcccd319bb4447fd230ee63922d3d487fee)), closes [#45](https://github.com/nemirlev/zenmoney-go-sdk/issues/45)
+
+
+### 📚 Documentation
+
+* demonstrate a transaction lifecycle with a local transport ([#84](https://github.com/nemirlev/zenmoney-go-sdk/issues/84)) ([a48815c](https://github.com/nemirlev/zenmoney-go-sdk/commit/a48815cc25f1c2e327d87f8ca1bf51083128d739)), closes [#50](https://github.com/nemirlev/zenmoney-go-sdk/issues/50)
+
 ## [3.2.0](https://github.com/nemirlev/zenmoney-go-sdk/compare/v3.1.1...v3.2.0) (2027-01-01)
 
 
