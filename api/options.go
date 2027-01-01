@@ -4,6 +4,8 @@ import (
 	"log/slog"
 	"net/http"
 	"time"
+
+	"github.com/nemirlev/zenmoney-go-sdk/v3/internal/client"
 )
 
 // DefaultMaxResponseSize is the default maximum successful response body size.
@@ -14,8 +16,7 @@ type Config struct {
 	baseURL         string
 	httpClient      *http.Client
 	timeout         time.Duration
-	retryAttempts   int
-	retryWaitTime   time.Duration
+	retryPolicy     client.RetryPolicy
 	maxResponseSize int64
 	logger          *slog.Logger
 }
@@ -29,8 +30,7 @@ func defaultConfig() *Config {
 		baseURL:         "https://api.zenmoney.ru/v8/",
 		httpClient:      &http.Client{},
 		timeout:         30 * time.Second,
-		retryAttempts:   3,
-		retryWaitTime:   1 * time.Second,
+		retryPolicy:     client.RetryPolicy{Attempts: 3, WaitTime: time.Second, RetryWrites: true},
 		maxResponseSize: DefaultMaxResponseSize,
 		logger:          slog.New(slog.DiscardHandler),
 	}
@@ -75,8 +75,18 @@ func WithTimeout(timeout time.Duration) Option {
 // attempts. HTTP error responses are not retried automatically.
 func WithRetryPolicy(attempts int, waitTime time.Duration) Option {
 	return func(c *Config) {
-		c.retryAttempts = attempts
-		c.retryWaitTime = waitTime
+		c.retryPolicy.Attempts = attempts
+		c.retryPolicy.WaitTime = waitTime
+	}
+}
+
+// WithWriteRetries controls whether Sync retries transport failures when the
+// request contains changes or deletions. The v3 default is true. Setting false
+// limits those calls to one SDK attempt. Pulls, forceFetch without changes and
+// suggestions still use WithRetryPolicy, regardless of option order.
+func WithWriteRetries(enabled bool) Option {
+	return func(c *Config) {
+		c.retryPolicy.RetryWrites = enabled
 	}
 }
 
