@@ -35,6 +35,35 @@ tags, merchants, reminders, reminder markers and transactions have user
 IDs and object IDs for permanent deletion. An unknown or incomplete key
 aborts the whole pull.
 
+## Pending local edits
+
+Use `Store.Update` to save a local edit under its original key without
+changing the checkpoint. Set `Record.Pending`, store the JSON model in
+`Data` and copy its Unix `changed` value to `Changed`. For a pending
+permanent removal, store nil data with the deletion stamp. Pull only
+downloads changes. Uploading and acknowledging edits is up to the caller.
+
+For each matching key, a pending edit competes with the remote
+`changed` value or permanent deletion `stamp`. When the diff also
+updates a permanently deleted key, compare only the final deletion
+with the pending edit. The last deletion entry supplies its stamp.
+
+| Versions | Result |
+| --- | --- |
+| No pending edit | Apply the server change |
+| Both positive, local newer | Retain the pending edit |
+| Both positive, remote newer | Replace the edit or remove the row |
+| Equal or either nonpositive | Keep byte-identical data pending, otherwise abort with a conflict |
+
+Use `errors.As(err, &conflict)` with `var conflict *syncer.ConflictError`
+to inspect the key and both records. Keep their contents private. The
+entire pull rolled back. To accept the server version, start a new
+`Update`, confirm that the local edit still matches `conflict.Local`,
+then put `conflict.Remote` or delete the key if its data is nil.
+Alternatively save a reconciled pending edit with its new change time.
+Leave the checkpoint unchanged and call `Pull` again. See the
+[resolution test](conflict_test.go) for a single-writer example.
+
 ## Writing a Store adapter
 
 1. Index checkpoints by dataset and rows by (dataset, type, user, ID).
@@ -45,7 +74,8 @@ aborts the whole pull.
    isolation to prevent concurrent changes between the check and commit.
    Return `ErrStaleCheckpoint` on a mismatch.
 3. Bind every `Tx` operation to that transaction and dataset. Upsert
-   complete records by key. Missing rows are a successful delete. Copy
+   complete records by key, including pending flags and nil data for
+   pending removals. Missing rows are a successful delete. Copy
    retained JSON bytes and return independent bytes on reads.
 4. Call the callback once. On success, check the context and commit all
    edits together. Roll back on any error or cancellation. Wrap errors

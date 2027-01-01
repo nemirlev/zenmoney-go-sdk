@@ -20,7 +20,8 @@ type Client interface {
 // Pull fetches and commits one diff. It starts with FullSync when there is
 // no checkpoint and otherwise resumes from the committed server seconds.
 // Run at most one pull per dataset at a time. No transaction is held over
-// the network. On error, reload the checkpoint on the next call.
+// the network. On error, reload the checkpoint on the next call. Use
+// errors.As to inspect a *ConflictError before retrying an ambiguous edit.
 func Pull(ctx context.Context, client Client, store Store, dataset string) error {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -49,10 +50,10 @@ func Pull(ctx context.Context, client Client, store Store, dataset string) error
 		return errors.New("syncer: invalid or regressing server timestamp")
 	}
 	err = store.Update(ctx, dataset, from, func(tx Tx) error {
-		if err := applyUpdates(ctx, tx, resp); err != nil {
-			return err
-		}
-		// A permanent deletion takes precedence over an update in this diff.
+		// Compare pending edits only with the final deletion, even when
+		// the same diff includes an intermediate update for that key.
+		removed := make(map[Key]int64, len(resp.Deletion))
+		order := make([]Key, 0, len(resp.Deletion))
 		for _, d := range resp.Deletion {
 			if err := ctx.Err(); err != nil {
 				return err
@@ -61,7 +62,19 @@ func Pull(ctx context.Context, client Client, store Store, dataset string) error
 			if err != nil {
 				return err
 			}
-			if err := tx.Delete(key); err != nil {
+			if _, seen := removed[key]; !seen {
+				order = append(order, key)
+			}
+			removed[key] = d.Stamp
+		}
+		if err := applyUpdates(ctx, tx, resp, removed); err != nil {
+			return err
+		}
+		for _, key := range order {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			if err := applyRemote(tx, key, Record{Changed: removed[key]}); err != nil {
 				return fmt.Errorf("delete %s: %w", key.Type, err)
 			}
 		}
@@ -91,16 +104,20 @@ func deletionKey(d models.Deletion) (Key, error) {
 	}
 }
 
-func applyUpdates(ctx context.Context, tx Tx, resp models.Response) error {
+func applyUpdates(ctx context.Context, tx Tx, resp models.Response, removed map[Key]int64) error {
 	put := func(kind models.EntityType, user int, id string, changed int64, value any) error {
 		if err := ctx.Err(); err != nil {
 			return err
+		}
+		key := Key{Type: kind, User: user, ID: id}
+		if _, deleted := removed[key]; deleted {
+			return nil
 		}
 		data, err := json.Marshal(value)
 		if err != nil {
 			return fmt.Errorf("encode %s: %w", kind, err)
 		}
-		return tx.Put(Key{Type: kind, User: user, ID: id}, Record{Changed: changed, Data: data})
+		return applyRemote(tx, key, Record{Changed: changed, Data: data})
 	}
 
 	system := func(kind models.EntityType, id int, changed int64, value any) error {
