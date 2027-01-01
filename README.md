@@ -197,6 +197,13 @@ HTTP error responses also expose `StatusCode`, `RequestID`, `BodySnippet`, and
 `BodyTruncated`. The response body fragment is limited to 8 KiB and is not
 included in the error string.
 
+For HTTP 429, `apiErr.RetryAfter` points to the suggested delay from either
+delta seconds or an HTTP date. Zero means the wait has elapsed or the server
+explicitly sent zero. A missing, invalid, repeated or out-of-range header
+leaves it nil. The SDK returns the error immediately. See the
+[read-only retry example](api/example_test.go) for a single retry that
+respects cancellation and an overall caller deadline.
+
 ## Examples
 
 Check out the [examples](./examples) directory for more detailed usage examples:

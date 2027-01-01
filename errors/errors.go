@@ -1,7 +1,10 @@
 // Package errors defines errors returned by the ZenMoney SDK.
 package errors
 
-import "fmt"
+import (
+	"fmt"
+	"time"
+)
 
 // ErrorCode identifies a category of SDK error.
 type ErrorCode string
@@ -30,6 +33,9 @@ type Error struct {
 	BodyTruncated bool
 	// RequestID identifies the failed request when the server provides an ID header.
 	RequestID string
+	// RetryAfter is the suggested delay for HTTP 429. It is nil for a missing,
+	// invalid or unrepresentable header. Zero includes dates in the past.
+	RetryAfter *time.Duration
 }
 
 func (e *Error) Error() string {
