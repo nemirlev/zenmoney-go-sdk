@@ -28,10 +28,13 @@ type Key struct {
 }
 
 // Record holds a JSON-encoded SDK model and its changed timestamp in Unix
-// seconds. Changed is zero if no version is available.
+// seconds. Changed is zero if no version is available. Set Pending for an
+// unsent edit. A pending permanent deletion uses nil Data and its deletion
+// stamp as Changed. Keep the pending record until resolved or uploaded.
 type Record struct {
 	Changed int64
 	Data    json.RawMessage
+	Pending bool
 }
 
 // ErrStaleCheckpoint means another pull committed a different cursor
