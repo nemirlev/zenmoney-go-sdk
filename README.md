@@ -144,6 +144,24 @@ request starts and outcomes; `WARN` records describe scheduled retries.
 - Create a single transaction using a known sync cursor
 - Suggestions for categories and operation merchants
 
+### Incremental sync with local storage
+
+Use the optional [syncer package](syncer/README.md) to commit changes
+and the server cursor together. Call `Pull` once per refresh. The first
+call uses `FullSync` and later calls use `SyncSince`.
+
+```go
+var store syncer.MemoryStore
+if err := syncer.Pull(ctx, client, &store, "family"); err != nil {
+    return err
+}
+checkpoint, rows := store.Snapshot("family")
+log.Printf("Stored %d rows through %d", len(rows), checkpoint.ServerTimestamp)
+```
+
+Reuse the store for subsequent calls. Supply a durable `syncer.Store`
+to resume after a process restart.
+
 ### Creating a transaction
 
 Use the user, account and instrument IDs from your synced data. The local
