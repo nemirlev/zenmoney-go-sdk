@@ -13,6 +13,7 @@ import (
 	"math/rand/v2"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -327,6 +328,12 @@ func readHTTPError(resp *http.Response) error {
 		cause = closeErr
 	}
 
+	var retryAfter *time.Duration
+	if resp.StatusCode == http.StatusTooManyRequests {
+		if values := resp.Header.Values("Retry-After"); len(values) == 1 {
+			retryAfter = parseRetryAfter(values[0], time.Now())
+		}
+	}
 	return &errors.Error{
 		Code:          errorCodeForStatus(resp.StatusCode),
 		Message:       fmt.Sprintf("server returned error status: %d", resp.StatusCode),
@@ -335,7 +342,23 @@ func readHTTPError(resp *http.Response) error {
 		BodySnippet:   strings.ToValidUTF8(string(body), "\uFFFD"),
 		BodyTruncated: truncated,
 		RequestID:     responseRequestID(resp.Header),
+		RetryAfter:    retryAfter,
 	}
+}
+
+func parseRetryAfter(value string, now time.Time) *time.Duration {
+	value = strings.Trim(value, " \t")
+	if seconds, err := strconv.ParseUint(value, 10, 64); err == nil {
+		if seconds > math.MaxInt64/uint64(time.Second) {
+			return nil
+		}
+		return new(time.Duration(seconds) * time.Second)
+	}
+	date, err := http.ParseTime(value)
+	if err != nil || date.After(now.Add(math.MaxInt64)) {
+		return nil
+	}
+	return new(max(date.Sub(now), 0))
 }
 
 func responseRequestID(header http.Header) string {

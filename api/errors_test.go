@@ -9,6 +9,7 @@ import (
 	"math"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/nemirlev/zenmoney-go-sdk/v3/api"
 	"github.com/nemirlev/zenmoney-go-sdk/v3/models"
@@ -108,4 +109,44 @@ func TestRequestEncodingFailure(t *testing.T) {
 	require.Empty(t, apiErr.RequestID)
 	var cause *json.UnsupportedValueError
 	require.ErrorAs(t, err, &cause)
+}
+
+func TestRateLimitRetryAfter(t *testing.T) {
+	for _, tt := range []struct {
+		name   string
+		values []string
+		want   *time.Duration
+	}{
+		{"missing", nil, nil},
+		{"malformed", []string{"later"}, nil},
+		{"repeated", []string{"10", "20"}, nil},
+		{"immediate", []string{"0"}, new(time.Duration)},
+		{"delay", []string{"15"}, new(15 * time.Second)},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			attempts := 0
+			httpClient := &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+				attempts++
+				resp := jsonResponse("slow down")
+				resp.StatusCode = http.StatusTooManyRequests
+				resp.Header.Set("X-Request-ID", "limit-123")
+				for _, value := range tt.values {
+					resp.Header.Add("Retry-After", value)
+				}
+				return resp, nil
+			})}
+			client, err := api.NewClient("test-token", api.WithHTTPClient(httpClient))
+			require.NoError(t, err)
+			_, err = client.FullSync(t.Context())
+
+			var apiErr *api.Error
+			require.ErrorAs(t, err, &apiErr)
+			require.Equal(t, api.ErrRateLimit, apiErr.Code)
+			require.Equal(t, http.StatusTooManyRequests, apiErr.StatusCode)
+			require.Equal(t, "limit-123", apiErr.RequestID)
+			require.Equal(t, "slow down", apiErr.BodySnippet)
+			require.Equal(t, tt.want, apiErr.RetryAfter)
+			require.Equal(t, 1, attempts)
+		})
+	}
 }

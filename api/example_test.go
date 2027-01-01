@@ -2,6 +2,7 @@ package api_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -171,4 +172,47 @@ func ExampleClient_SuggestPartial() {
 	// Output:
 	// {"payee":"Coffee shop"}
 	// [food]
+}
+
+func ExampleError_retryAfter() {
+	// Simulate a rate limit followed by a successful read.
+	calls := 0
+	httpClient := &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+		calls++
+		if calls == 1 {
+			resp := jsonResponse(`{}`)
+			resp.StatusCode = http.StatusTooManyRequests
+			resp.Header.Set("Retry-After", "0")
+			return resp, nil
+		}
+		return jsonResponse(`{"serverTimestamp":1700000000}`), nil
+	})}
+	client, err := api.NewClient("test-token", api.WithHTTPClient(httpClient))
+	if err != nil {
+		log.Print(err)
+		return
+	}
+
+	// Bound both reads and the wait with a single caller deadline.
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	resp, err := client.FullSync(ctx)
+	var apiErr *api.Error
+	if errors.As(err, &apiErr) && apiErr.Code == api.ErrRateLimit && apiErr.RetryAfter != nil {
+		timer := time.NewTimer(*apiErr.RetryAfter)
+		defer timer.Stop()
+		select {
+		case <-ctx.Done():
+			log.Print(ctx.Err())
+			return
+		case <-timer.C:
+			resp, err = client.FullSync(ctx)
+		}
+	}
+	if err != nil {
+		log.Print(err)
+		return
+	}
+	fmt.Println(resp.ServerTimestamp)
+	// Output: 1700000000
 }
