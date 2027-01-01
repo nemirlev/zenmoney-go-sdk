@@ -7,15 +7,32 @@ This directory contains examples demonstrating various use cases of the ZenMoney
 - `basic/` - Basic usage examples showing how to initialize the client and perform simple operations
 - `configuration/` - Examples of different client configuration options
 - `sync/` - Examples of different synchronization methods
+- [`transaction/`](transaction/main.go) - Create, edit and remove an expense locally
 - `error_handling/` - Examples of proper error handling patterns
 - `budget/` - Examples of working with budgets
 - `merchant/` - Examples of working with merchants
 
-## Running Examples
+## Local transaction example
 
-To run any example, navigate to its directory and use:
+From the repository root, run the [transaction example](transaction/main.go).
+
+```sh
+go run ./examples/transaction
+```
+
+An in-memory HTTP transport handles every request. No token or network
+access is needed. The example creates an expense with `CreateTransaction`,
+then uses `Sync` to edit it, mark it deleted and finally remove it permanently.
+Each step keeps the ID and uses the previous response's server cursor.
+
+Setting `Deleted` to true keeps a marked transaction. A `models.Deletion`
+instructs peers to remove it. Only use the last step when permanent removal
+is intended.
+
+## Running the other examples
+
+Set your ZenMoney API token, navigate to the example directory and run
+
 ```bash
 go run main.go
 ```
-
-Make sure to set your ZenMoney API token before running examples.
