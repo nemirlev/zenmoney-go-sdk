@@ -8,6 +8,7 @@ type ErrorCode = sdkerrors.ErrorCode
 const (
 	ErrInvalidToken     = sdkerrors.ErrInvalidToken
 	ErrInvalidRequest   = sdkerrors.ErrInvalidRequest
+	ErrInvalidResponse  = sdkerrors.ErrInvalidResponse
 	ErrServerError      = sdkerrors.ErrServerError
 	ErrNetworkError     = sdkerrors.ErrNetworkError
 	ErrRateLimit        = sdkerrors.ErrRateLimit
