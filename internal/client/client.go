@@ -21,20 +21,26 @@ import (
 
 const maxHTTPErrorBodySnippet int64 = 8 << 10
 
+// RetryPolicy controls SDK retries after transport failures.
+type RetryPolicy struct {
+	Attempts    int
+	WaitTime    time.Duration
+	RetryWrites bool
+}
+
 // Client represents internal implementation of ZenMoney API client
 type Client struct {
 	baseURL         *url.URL
 	token           string
 	httpClient      *http.Client
 	timeout         time.Duration
-	retryAttempts   int
-	retryWaitTime   time.Duration
+	retryPolicy     RetryPolicy
 	maxResponseSize int64
 	logger          *slog.Logger
 }
 
 // NewClient creates a new instance of the internal API client
-func NewClient(token string, baseURL string, httpClient *http.Client, timeout time.Duration, retryAttempts int, retryWaitTime time.Duration, maxResponseSize int64, logger *slog.Logger) (*Client, error) {
+func NewClient(token string, baseURL string, httpClient *http.Client, timeout time.Duration, retryPolicy RetryPolicy, maxResponseSize int64, logger *slog.Logger) (*Client, error) {
 	if token == "" {
 		return nil, errors.New(errors.ErrInvalidToken, "token is not provided", nil)
 	}
@@ -44,10 +50,10 @@ func NewClient(token string, baseURL string, httpClient *http.Client, timeout ti
 	if timeout < 0 {
 		return nil, errors.New(errors.ErrInvalidRequest, "timeout must not be negative", nil)
 	}
-	if retryAttempts < 0 {
+	if retryPolicy.Attempts < 0 {
 		return nil, errors.New(errors.ErrInvalidRequest, "retry attempts must not be negative", nil)
 	}
-	if retryWaitTime < 0 {
+	if retryPolicy.WaitTime < 0 {
 		return nil, errors.New(errors.ErrInvalidRequest, "retry wait time must not be negative", nil)
 	}
 	if maxResponseSize <= 0 || maxResponseSize == math.MaxInt64 {
@@ -75,8 +81,7 @@ func NewClient(token string, baseURL string, httpClient *http.Client, timeout ti
 		token:           token,
 		httpClient:      httpClient,
 		timeout:         timeout,
-		retryAttempts:   retryAttempts,
-		retryWaitTime:   retryWaitTime,
+		retryPolicy:     retryPolicy,
 		maxResponseSize: maxResponseSize,
 		logger:          logger,
 	}, nil
@@ -102,9 +107,16 @@ func (c *Client) sendRequest(ctx context.Context, endpoint string, body, result 
 	}
 	defer cancel()
 
-	for attempt := 0; attempt <= c.retryAttempts; attempt++ {
+	retries := c.retryPolicy.Attempts
+	if diff, ok := body.(models.Request); ok && !c.retryPolicy.RetryWrites && hasWrites(diff) {
+		retries = 0
+	}
+	maxAttempts := retries + 1
+	for attempt := 0; attempt <= retries; attempt++ {
+		if err := requestCtx.Err(); err != nil {
+			return errors.New(errors.ErrNetworkError, "request context ended", err)
+		}
 		attemptNumber := attempt + 1
-		maxAttempts := c.retryAttempts + 1
 		requestURL := c.baseURL.JoinPath(endpoint)
 		req, err := http.NewRequestWithContext(
 			requestCtx,
@@ -159,9 +171,13 @@ func (c *Client) sendRequest(ctx context.Context, endpoint string, body, result 
 			c.logTransportFailure(requestCtx, method, endpoint, attemptNumber, maxAttempts, startedAt, "context_ended")
 			return errors.New(errors.ErrNetworkError, "request context ended", requestCtx.Err())
 		}
-		if attempt == c.retryAttempts {
+		if attempt == retries {
 			c.logTransportFailure(requestCtx, method, endpoint, attemptNumber, maxAttempts, startedAt, "error")
-			return errors.New(errors.ErrNetworkError, "failed to send request after retries", requestErr)
+			message := "failed to send request"
+			if attempt > 0 {
+				message += " after retries"
+			}
+			return errors.New(errors.ErrNetworkError, message, requestErr)
 		}
 
 		c.logger.LogAttrs(
@@ -172,10 +188,10 @@ func (c *Client) sendRequest(ctx context.Context, endpoint string, body, result 
 			slog.String("endpoint", endpoint),
 			slog.Int("attempt", attemptNumber),
 			slog.Int("max_attempts", maxAttempts),
-			slog.Duration("retry_wait", c.retryWaitTime),
+			slog.Duration("retry_wait", c.retryPolicy.WaitTime),
 		)
 
-		if err := waitForRetry(requestCtx, c.retryWaitTime); err != nil {
+		if err := waitForRetry(requestCtx, c.retryPolicy.WaitTime); err != nil {
 			return errors.New(errors.ErrNetworkError, "retry interrupted", err)
 		}
 	}
@@ -326,6 +342,14 @@ func errorCodeForStatus(statusCode int) errors.ErrorCode {
 		}
 		return errors.ErrInvalidRequest
 	}
+}
+
+// Timestamps and forceFetch alone only request data.
+func hasWrites(r models.Request) bool {
+	return len(r.Instrument) > 0 || len(r.Country) > 0 || len(r.Company) > 0 ||
+		len(r.User) > 0 || len(r.Account) > 0 || len(r.Tag) > 0 ||
+		len(r.Merchant) > 0 || len(r.Budget) > 0 || len(r.Reminder) > 0 ||
+		len(r.ReminderMarker) > 0 || len(r.Transaction) > 0 || len(r.Deletion) > 0
 }
 
 // Sync sends a synchronization request to ZenMoney API with the provided parameters

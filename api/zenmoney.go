@@ -33,8 +33,7 @@ func NewClient(token string, opts ...Option) (*Client, error) {
 		cfg.baseURL,
 		cfg.httpClient,
 		cfg.timeout,
-		cfg.retryAttempts,
-		cfg.retryWaitTime,
+		cfg.retryPolicy,
 		cfg.maxResponseSize,
 		cfg.logger,
 	)

@@ -82,6 +82,29 @@ typed API errors.
 Successful response bodies are limited to 64 MiB by default. Use
 `WithMaxResponseSize` when a full synchronization is expected to be larger.
 
+### Retrying sync writes
+
+By default, v3 retries transport failures up to three times after the first
+attempt, including writes. A connection can fail after ZenMoney has applied
+the changes. To avoid replaying a write, configure the client like this.
+
+```go
+client, err := api.NewClient(token,
+    api.WithRetryPolicy(3, time.Second),
+    api.WithWriteRetries(false),
+)
+```
+
+With this setting the SDK makes one attempt for any `Sync` containing changes
+or deletions, even alongside `forceFetch`. Pulls, standalone `forceFetch` and
+suggestions still follow `WithRetryPolicy`. The two options work in either
+order. A custom HTTP transport may have its own retries.
+
+If a write has an uncertain outcome, keep the last confirmed cursor. Pull
+changes with `SyncSince` from that cursor and match the affected IDs and
+deletions against the intended changes. Save the reconciled state and its
+cursor together. Resubmit only changes you can confirm are still missing.
+
 ### Structured diagnostics
 
 Diagnostics are disabled by default. Pass a standard `slog.Logger` to inspect
