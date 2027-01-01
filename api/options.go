@@ -72,18 +72,37 @@ func WithTimeout(timeout time.Duration) Option {
 
 // WithRetryPolicy configures retries for transport failures. attempts is the
 // number of retries after the initial request, and waitTime is the delay between
-// attempts. HTTP error responses are not retried automatically.
+// attempts. The total including the initial request must fit in an int.
+// HTTP error responses are not retried automatically.
 func WithRetryPolicy(attempts int, waitTime time.Duration) Option {
 	return func(c *Config) {
 		c.retryPolicy.Attempts = attempts
 		c.retryPolicy.WaitTime = waitTime
+		c.retryPolicy.Exponential = false
+		c.retryPolicy.MaxWaitTime = 0
+	}
+}
+
+// WithExponentialBackoff allows attempts transport retries after the initial
+// request. The total attempt count must fit in an int. The first delay
+// ceiling is baseDelay. It doubles on each retry up to
+// maxDelay. Each wait is drawn uniformly from half the ceiling (rounded up)
+// through the ceiling, inclusive. Both delays must be positive and maxDelay
+// must be at least baseDelay. The last of WithRetryPolicy and
+// WithExponentialBackoff wins. Neither option retries HTTP error responses.
+func WithExponentialBackoff(attempts int, baseDelay, maxDelay time.Duration) Option {
+	return func(c *Config) {
+		c.retryPolicy.Attempts = attempts
+		c.retryPolicy.WaitTime = baseDelay
+		c.retryPolicy.Exponential = true
+		c.retryPolicy.MaxWaitTime = maxDelay
 	}
 }
 
 // WithWriteRetries controls whether Sync retries transport failures when the
 // request contains changes or deletions. The v3 default is true. Setting false
 // limits those calls to one SDK attempt. Pulls, forceFetch without changes and
-// suggestions still use WithRetryPolicy, regardless of option order.
+// suggestions still use the configured retry policy, regardless of option order.
 func WithWriteRetries(enabled bool) Option {
 	return func(c *Config) {
 		c.retryPolicy.RetryWrites = enabled

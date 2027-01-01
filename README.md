@@ -82,6 +82,16 @@ typed API errors.
 Successful response bodies are limited to 64 MiB by default. Use
 `WithMaxResponseSize` when a full synchronization is expected to be larger.
 
+### Exponential backoff
+
+The default is three transport retries with a fixed one-second delay. To
+spread retries across clients, use `api.WithExponentialBackoff(4, 200*time.Millisecond, time.Second)`.
+After the initial request this allows four retries with uniformly randomized
+waits of 100–200 ms, 200–400 ms, 400–800 ms and 500–1,000 ms. The delay
+ceiling doubles until it reaches the cap. The base must be positive and
+the cap must be at least the base. Cancellation and the SDK deadline stop
+the wait. The last of `WithRetryPolicy` and `WithExponentialBackoff` wins.
+
 ### Retrying sync writes
 
 By default, v3 retries transport failures up to three times after the first
@@ -97,7 +107,7 @@ client, err := api.NewClient(token,
 
 With this setting the SDK makes one attempt for any `Sync` containing changes
 or deletions, even alongside `forceFetch`. Pulls, standalone `forceFetch` and
-suggestions still follow `WithRetryPolicy`. The two options work in either
+suggestions still follow the configured retry policy. The options work in either
 order. A custom HTTP transport may have its own retries.
 
 If a write has an uncertain outcome, keep the last confirmed cursor. Pull

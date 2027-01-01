@@ -4,9 +4,13 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
+	"math"
 	"net/http"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -152,4 +156,104 @@ func TestCancellationStopsWriteRetries(t *testing.T) {
 	_, err = client.Sync(ctx, models.Request{Transaction: []models.Transaction{{ID: "tx-1"}}})
 	require.ErrorIs(t, err, context.Canceled)
 	require.Equal(t, 1, attempts)
+}
+
+func TestExponentialBackoffOptions(t *testing.T) {
+	for _, opt := range []api.Option{
+		api.WithExponentialBackoff(-1, 1, 2),
+		api.WithExponentialBackoff(math.MaxInt, 1, 2),
+		api.WithExponentialBackoff(2, 0, 1),
+		api.WithExponentialBackoff(2, -1, 1),
+		api.WithExponentialBackoff(2, 1, 0),
+		api.WithExponentialBackoff(2, 10, 9),
+	} {
+		client, err := api.NewClient("test-token", opt)
+		require.Nil(t, client)
+		var sdkErr *api.Error
+		require.ErrorAs(t, err, &sdkErr)
+		require.Equal(t, api.ErrInvalidRequest, sdkErr.Code)
+	}
+}
+
+func TestBackoffRetryScope(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		var times []time.Time
+		httpClient := &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+			times = append(times, time.Now())
+			return nil, io.ErrUnexpectedEOF
+		})}
+		backoff := api.WithExponentialBackoff(3, time.Second, 3*time.Second)
+		client, err := api.NewClient("test-token", api.WithHTTPClient(httpClient),
+			api.WithWriteRetries(false), api.WithRetryPolicy(0, 0), backoff)
+		require.NoError(t, err)
+		_, err = client.FullSync(t.Context())
+		require.ErrorIs(t, err, io.ErrUnexpectedEOF)
+		require.Len(t, times, 4)
+		for i, ceiling := range []time.Duration{time.Second, 2 * time.Second, 3 * time.Second} {
+			wait := times[i+1].Sub(times[i])
+			require.GreaterOrEqual(t, wait, ceiling/2)
+			require.LessOrEqual(t, wait, ceiling)
+		}
+
+		times = nil
+		_, err = client.Sync(t.Context(), models.Request{Deletion: []models.Deletion{{ID: "tx"}}})
+		require.ErrorIs(t, err, io.ErrUnexpectedEOF)
+		require.Len(t, times, 1)
+
+		times = nil
+		client, err = api.NewClient("test-token", api.WithHTTPClient(httpClient),
+			backoff, api.WithRetryPolicy(1, time.Second))
+		require.NoError(t, err)
+		_, err = client.FullSync(t.Context())
+		require.ErrorIs(t, err, io.ErrUnexpectedEOF)
+		require.Len(t, times, 2)
+		require.Equal(t, time.Second, times[1].Sub(times[0]))
+	})
+}
+
+func TestBackoffStopsDuringWait(t *testing.T) {
+	for _, stop := range []error{context.Canceled, context.DeadlineExceeded} {
+		t.Run(stop.Error(), func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				attempts := 0
+				httpClient := &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+					attempts++
+					return nil, io.ErrUnexpectedEOF
+				})}
+				client, err := api.NewClient("test-token", api.WithHTTPClient(httpClient),
+					api.WithTimeout(2*time.Second), api.WithExponentialBackoff(3, time.Minute, time.Hour))
+				require.NoError(t, err)
+				ctx, cancel := context.WithCancel(t.Context())
+				defer cancel()
+				if stop == context.Canceled {
+					time.AfterFunc(time.Second, cancel)
+				}
+				_, err = client.FullSync(ctx)
+				require.ErrorIs(t, err, stop)
+				require.Equal(t, 1, attempts)
+			})
+		})
+	}
+}
+
+func TestConcurrentBackoff(t *testing.T) {
+	var attempts atomic.Int32
+	httpClient := &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+		attempts.Add(1)
+		return nil, io.ErrUnexpectedEOF
+	})}
+	client, err := api.NewClient("test-token", api.WithHTTPClient(httpClient),
+		api.WithExponentialBackoff(2, time.Nanosecond, 10*time.Nanosecond))
+	require.NoError(t, err)
+
+	var wg sync.WaitGroup
+	for range 10 {
+		wg.Go(func() {
+			if _, err := client.FullSync(t.Context()); !errors.Is(err, io.ErrUnexpectedEOF) {
+				t.Errorf("unexpected sync error: %v", err)
+			}
+		})
+	}
+	wg.Wait()
+	require.Equal(t, int32(30), attempts.Load())
 }
