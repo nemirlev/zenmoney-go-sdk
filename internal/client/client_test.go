@@ -516,7 +516,7 @@ func TestSync(t *testing.T) {
 		require.Error(t, err)
 		apiErr, ok := err.(*errors.Error)
 		require.True(t, ok)
-		require.Equal(t, errors.ErrInvalidRequest, apiErr.Code)
+		require.Equal(t, errors.ErrInvalidResponse, apiErr.Code)
 	})
 }
 

@@ -82,16 +82,15 @@ func NewClient(token string, baseURL string, httpClient *http.Client, timeout ti
 	}, nil
 }
 
-// sendRequest sends an HTTP request to the specified endpoint with the given method and body
-// It handles retries, timeouts, and response processing
-func (c *Client) sendRequest(ctx context.Context, endpoint string, method string, body any) ([]byte, error) {
+// sendRequest sends a JSON request and decodes the response into result.
+func (c *Client) sendRequest(ctx context.Context, endpoint string, method string, body, result any) error {
 	if ctx == nil {
-		return nil, errors.New(errors.ErrInvalidRequest, "context is nil", nil)
+		return errors.New(errors.ErrInvalidRequest, "context is nil", nil)
 	}
 
 	jsonBody, err := json.Marshal(body)
 	if err != nil {
-		return nil, errors.New(errors.ErrInvalidRequest, "failed to marshal request body", err)
+		return errors.New(errors.ErrInvalidRequest, "failed to marshal request body", err)
 	}
 
 	requestCtx := ctx
@@ -112,7 +111,7 @@ func (c *Client) sendRequest(ctx context.Context, endpoint string, method string
 			bytes.NewReader(jsonBody),
 		)
 		if err != nil {
-			return nil, errors.New(errors.ErrInvalidRequest, "failed to create request", err)
+			return errors.New(errors.ErrInvalidRequest, "failed to create request", err)
 		}
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Authorization", "Bearer "+c.token)
@@ -130,7 +129,7 @@ func (c *Client) sendRequest(ctx context.Context, endpoint string, method string
 
 		resp, requestErr := c.httpClient.Do(req)
 		if requestErr == nil {
-			resBody, responseErr := readResponse(resp, c.maxResponseSize)
+			responseErr := readResponse(resp, c.maxResponseSize, result)
 			attrs := []slog.Attr{
 				slog.String("method", method),
 				slog.String("endpoint", endpoint),
@@ -150,17 +149,17 @@ func (c *Client) sendRequest(ctx context.Context, endpoint string, method string
 			}
 			c.logger.LogAttrs(requestCtx, slog.LevelDebug, "ZenMoney HTTP request completed", attrs...)
 
-			return resBody, responseErr
+			return responseErr
 		}
 		closeResponse(resp)
 
 		if requestCtx.Err() != nil {
 			c.logTransportFailure(requestCtx, method, endpoint, attemptNumber, maxAttempts, startedAt, "context_ended")
-			return nil, errors.New(errors.ErrNetworkError, "request context ended", requestCtx.Err())
+			return errors.New(errors.ErrNetworkError, "request context ended", requestCtx.Err())
 		}
 		if attempt == c.retryAttempts {
 			c.logTransportFailure(requestCtx, method, endpoint, attemptNumber, maxAttempts, startedAt, "error")
-			return nil, errors.New(errors.ErrNetworkError, "failed to send request after retries", requestErr)
+			return errors.New(errors.ErrNetworkError, "failed to send request after retries", requestErr)
 		}
 
 		c.logger.LogAttrs(
@@ -175,7 +174,7 @@ func (c *Client) sendRequest(ctx context.Context, endpoint string, method string
 		)
 
 		if err := waitForRetry(requestCtx, c.retryWaitTime); err != nil {
-			return nil, errors.New(errors.ErrNetworkError, "retry interrupted", err)
+			return errors.New(errors.ErrNetworkError, "retry interrupted", err)
 		}
 	}
 
@@ -229,30 +228,39 @@ func waitForRetry(ctx context.Context, waitTime time.Duration) error {
 	}
 }
 
-func readResponse(resp *http.Response, maxResponseSize int64) ([]byte, error) {
+func readResponse(resp *http.Response, maxResponseSize int64, result any) error {
 	if resp == nil {
-		return nil, errors.New(errors.ErrNetworkError, "got nil response", nil)
+		return errors.New(errors.ErrNetworkError, "got nil response", nil)
 	}
 	if resp.Body == nil {
-		return nil, errors.New(errors.ErrNetworkError, "got response with nil body", nil)
+		return errors.New(errors.ErrNetworkError, "got response with nil body", nil)
 	}
 	if resp.StatusCode >= http.StatusBadRequest {
-		return nil, readHTTPError(resp)
+		return readHTTPError(resp)
 	}
 
 	resBody, readErr := io.ReadAll(io.LimitReader(resp.Body, maxResponseSize+1))
 	closeErr := resp.Body.Close()
 	if readErr != nil {
-		return nil, errors.New(errors.ErrNetworkError, "failed to read response body", readErr)
+		return errors.New(errors.ErrNetworkError, "failed to read response body", readErr)
 	}
 	if int64(len(resBody)) > maxResponseSize {
-		return nil, errors.New(errors.ErrResponseTooLarge, "response body exceeds configured limit", nil)
+		return errors.New(errors.ErrResponseTooLarge, "response body exceeds configured limit", nil)
 	}
 	if closeErr != nil {
-		return nil, errors.New(errors.ErrNetworkError, "failed to close response body", closeErr)
+		return errors.New(errors.ErrNetworkError, "failed to close response body", closeErr)
 	}
 
-	return resBody, nil
+	if err := json.Unmarshal(resBody, result); err != nil {
+		return &errors.Error{
+			Code:       errors.ErrInvalidResponse,
+			Message:    "failed to decode response",
+			Err:        err,
+			StatusCode: resp.StatusCode,
+			RequestID:  responseRequestID(resp.Header),
+		}
+	}
+	return nil
 }
 
 func readHTTPError(resp *http.Response) error {
@@ -311,15 +319,9 @@ func errorCodeForStatus(statusCode int) errors.ErrorCode {
 
 // Sync sends a synchronization request to ZenMoney API with the provided parameters
 func (c *Client) Sync(ctx context.Context, body models.Request) (models.Response, error) {
-	resBody, err := c.sendRequest(ctx, "diff/", http.MethodPost, body)
-	if err != nil {
-		return models.Response{}, err
-	}
-
 	var result models.Response
-	if err := json.Unmarshal(resBody, &result); err != nil {
-		return models.Response{}, errors.New(errors.ErrInvalidRequest,
-			"failed to unmarshal response", err)
+	if err := c.sendRequest(ctx, "diff/", http.MethodPost, body, &result); err != nil {
+		return models.Response{}, err
 	}
 
 	return result, nil
@@ -369,15 +371,9 @@ func (c *Client) ForceSyncEntitiesSince(ctx context.Context, lastSync time.Time,
 //   - Transaction: Transaction object with suggested values
 //   - error: Any error that occurred during the request
 func (c *Client) Suggest(ctx context.Context, transaction models.Transaction) (models.Transaction, error) {
-	resBody, err := c.sendRequest(ctx, "suggest/", http.MethodPost, transaction)
-	if err != nil {
-		return models.Transaction{}, err
-	}
-
 	var result models.Transaction
-	if err := json.Unmarshal(resBody, &result); err != nil {
-		return models.Transaction{}, errors.New(errors.ErrInvalidRequest,
-			"failed to unmarshal response", err)
+	if err := c.sendRequest(ctx, "suggest/", http.MethodPost, transaction, &result); err != nil {
+		return models.Transaction{}, err
 	}
 
 	return result, nil
@@ -385,15 +381,9 @@ func (c *Client) Suggest(ctx context.Context, transaction models.Transaction) (m
 
 // SuggestBatch sends a batch suggestion request to the ZenMoney API for multiple transactions.
 func (c *Client) SuggestBatch(ctx context.Context, transactions []models.Transaction) ([]models.Transaction, error) {
-	resBody, err := c.sendRequest(ctx, "suggest/", http.MethodPost, transactions)
-	if err != nil {
-		return nil, err
-	}
-
 	var result []models.Transaction
-	if err := json.Unmarshal(resBody, &result); err != nil {
-		return nil, errors.New(errors.ErrInvalidRequest,
-			"failed to unmarshal response", err)
+	if err := c.sendRequest(ctx, "suggest/", http.MethodPost, transactions, &result); err != nil {
+		return nil, err
 	}
 
 	return result, nil

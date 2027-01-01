@@ -121,6 +121,10 @@ if err != nil {
         switch apiErr.Code {
         case api.ErrInvalidToken:
             // Handle authentication error
+        case api.ErrInvalidRequest:
+            // Check the request or client configuration
+        case api.ErrInvalidResponse:
+            // Keep the previous state and inspect the request ID
         case api.ErrRateLimit:
             // Respect the API rate limit
         case api.ErrServerError:
@@ -134,7 +138,14 @@ if err != nil {
 }
 ```
 
-HTTP errors also expose `StatusCode`, `RequestID`, `BodySnippet`, and
+**Migrating v3 callers.** Earlier v3 versions reported malformed JSON and
+unexpected field types in successful responses as `ErrInvalidRequest`.
+`Sync`, `Suggest` and `SuggestBatch` now return `ErrInvalidResponse` with
+`StatusCode` and `RequestID`. Request encoding failures still return
+`ErrInvalidRequest` before dispatch. Use `errors.As` to inspect the underlying
+JSON error. Its text may contain private data, so log only the SDK error.
+
+HTTP error responses also expose `StatusCode`, `RequestID`, `BodySnippet`, and
 `BodyTruncated`. The response body fragment is limited to 8 KiB and is not
 included in the error string.
 

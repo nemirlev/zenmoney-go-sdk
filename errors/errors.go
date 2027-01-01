@@ -9,6 +9,7 @@ type ErrorCode string
 const (
 	ErrInvalidToken     ErrorCode = "INVALID_TOKEN"
 	ErrInvalidRequest   ErrorCode = "INVALID_REQUEST"
+	ErrInvalidResponse  ErrorCode = "INVALID_RESPONSE"
 	ErrServerError      ErrorCode = "SERVER_ERROR"
 	ErrNetworkError     ErrorCode = "NETWORK_ERROR"
 	ErrRateLimit        ErrorCode = "RATE_LIMIT"
@@ -32,7 +33,9 @@ type Error struct {
 }
 
 func (e *Error) Error() string {
-	if e.Err != nil {
+	// A JSON decoder error can include values from the response body.
+	// Keep it available through Unwrap without printing it.
+	if e.Err != nil && e.Code != ErrInvalidResponse {
 		return fmt.Sprintf("%s: %s: %v", e.Code, e.Message, e.Err)
 	}
 	return fmt.Sprintf("%s: %s", e.Code, e.Message)
