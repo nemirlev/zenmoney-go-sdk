@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"log"
-	"time"
 
 	"github.com/nemirlev/zenmoney-go-sdk/v3/api"
 	"github.com/nemirlev/zenmoney-go-sdk/v3/models"
@@ -23,21 +22,23 @@ func main() {
 		log.Fatalf("Full sync failed: %v", err)
 	}
 
-	log.Printf("Full sync completed successfully")
+	// This example only reports counts. In a persistent application apply
+	// all rows and deletions and save the cursor in the same transaction.
+	// Stop on failure and resume from the last committed cursor.
+	report(fullSyncResp)
 
 	// Example 2: Sync since timestamp
-	lastSync := time.Unix(fullSyncResp.ServerTimestamp, 0)
-	syncResp, err := client.SyncSince(ctx, lastSync)
+	syncResp, err := client.SyncSince(ctx, fullSyncResp.Cursor())
 	if err != nil {
 		log.Fatalf("Sync since failed: %v", err)
 	}
 
-	log.Printf("Sync since completed successfully")
+	report(syncResp)
 
 	// Example 3: Force sync specific entities
 	forceSyncResp, err := client.ForceSyncEntitiesSince(
 		ctx,
-		lastSync,
+		syncResp.Cursor(),
 		models.EntityTypeAccount,
 		models.EntityTypeTransaction,
 	)
@@ -45,12 +46,10 @@ func main() {
 		log.Fatalf("Force sync failed: %v", err)
 	}
 
-	log.Printf("Force sync completed successfully")
+	report(forceSyncResp)
+}
 
-	// Process responses...
-	_ = fullSyncResp
-	_ = syncResp
-	_ = forceSyncResp
-
-	log.Printf("All operations completed successfully")
+func report(resp models.Response) {
+	log.Printf("Through %v received %d transactions and %d deletions",
+		resp.Cursor(), len(resp.Transaction), len(resp.Deletion))
 }
