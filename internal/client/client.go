@@ -10,6 +10,7 @@ import (
 	"io"
 	"log/slog"
 	"math"
+	"math/rand/v2"
 	"net/http"
 	"net/url"
 	"strings"
@@ -25,7 +26,26 @@ const maxHTTPErrorBodySnippet int64 = 8 << 10
 type RetryPolicy struct {
 	Attempts    int
 	WaitTime    time.Duration
+	MaxWaitTime time.Duration
+	Exponential bool
 	RetryWrites bool
+}
+
+// delay calculates the wait before a zero-based retry, without shared state.
+func (p RetryPolicy) delay(retry int, draw func(time.Duration) time.Duration) time.Duration {
+	ceiling := p.WaitTime
+	if !p.Exponential {
+		return ceiling
+	}
+	for ; retry > 0; retry-- {
+		if ceiling > p.MaxWaitTime/2 {
+			ceiling = p.MaxWaitTime
+			break
+		}
+		ceiling *= 2
+	}
+	// Subtracting from the ceiling also works at the largest Duration.
+	return ceiling - draw(ceiling/2+1)
 }
 
 // Client represents internal implementation of ZenMoney API client
@@ -50,11 +70,14 @@ func NewClient(token string, baseURL string, httpClient *http.Client, timeout ti
 	if timeout < 0 {
 		return nil, errors.New(errors.ErrInvalidRequest, "timeout must not be negative", nil)
 	}
-	if retryPolicy.Attempts < 0 {
-		return nil, errors.New(errors.ErrInvalidRequest, "retry attempts must not be negative", nil)
+	if retryPolicy.Attempts < 0 || retryPolicy.Attempts == math.MaxInt {
+		return nil, errors.New(errors.ErrInvalidRequest, "retry attempts must be non-negative and less than math.MaxInt", nil)
 	}
 	if retryPolicy.WaitTime < 0 {
 		return nil, errors.New(errors.ErrInvalidRequest, "retry wait time must not be negative", nil)
+	}
+	if retryPolicy.Exponential && (retryPolicy.WaitTime == 0 || retryPolicy.MaxWaitTime < retryPolicy.WaitTime) {
+		return nil, errors.New(errors.ErrInvalidRequest, "backoff requires a positive base delay and a cap at least as large", nil)
 	}
 	if maxResponseSize <= 0 || maxResponseSize == math.MaxInt64 {
 		return nil, errors.New(errors.ErrInvalidRequest, "maximum response size must be positive and less than math.MaxInt64", nil)
@@ -180,6 +203,7 @@ func (c *Client) sendRequest(ctx context.Context, endpoint string, body, result 
 			return errors.New(errors.ErrNetworkError, message, requestErr)
 		}
 
+		wait := c.retryPolicy.delay(attempt, rand.N[time.Duration])
 		c.logger.LogAttrs(
 			requestCtx,
 			slog.LevelWarn,
@@ -188,10 +212,10 @@ func (c *Client) sendRequest(ctx context.Context, endpoint string, body, result 
 			slog.String("endpoint", endpoint),
 			slog.Int("attempt", attemptNumber),
 			slog.Int("max_attempts", maxAttempts),
-			slog.Duration("retry_wait", c.retryPolicy.WaitTime),
+			slog.Duration("retry_wait", wait),
 		)
 
-		if err := waitForRetry(requestCtx, c.retryPolicy.WaitTime); err != nil {
+		if err := waitForRetry(requestCtx, wait); err != nil {
 			return errors.New(errors.ErrNetworkError, "retry interrupted", err)
 		}
 	}
