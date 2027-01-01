@@ -28,8 +28,8 @@ go get github.com/nemirlev/zenmoney-go-sdk/v3
 
 ## Quick Start
 
-Set `ZENMONEY_TOKEN` to your ZenMoney access token in the shell that runs
-your program. The [example instructions](examples/README.md#running-the-api-examples)
+[Obtain a ZenMoney access token](docs/oauth.md) and set `ZENMONEY_TOKEN`
+in the shell that runs your program. The [example instructions](examples/README.md#running-the-api-examples)
 show how to supply it without putting it in your shell history.
 
 ```go
@@ -256,7 +256,7 @@ if err != nil {
     if errors.As(err, &apiErr) {
         switch apiErr.Code {
         case api.ErrInvalidToken:
-            // Handle authentication error
+            // Renew credentials and rebuild the client before retrying a read
         case api.ErrInvalidRequest:
             // Check the request or client configuration
         case api.ErrInvalidResponse:
