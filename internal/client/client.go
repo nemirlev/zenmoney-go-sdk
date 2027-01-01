@@ -114,6 +114,26 @@ func NewClient(token string, baseURL string, httpClient *http.Client, timeout ti
 // sendRequest posts JSON and optionally validates the decoded result.
 // Validation messages must be safe to display without exposing response data.
 func (c *Client) sendRequest(ctx context.Context, endpoint string, body, result any, validate func() error) error {
+	return c.doRequest(ctx, endpoint, body, func(_ context.Context, resp *http.Response, reader io.Reader) error {
+		resBody, err := io.ReadAll(reader)
+		if err != nil {
+			return err
+		}
+		if err := json.Unmarshal(resBody, result); err != nil {
+			return invalidResponse(resp, "failed to decode response", err)
+		}
+		if validate != nil {
+			if err := validate(); err != nil {
+				return invalidResponse(resp, err.Error(), nil)
+			}
+		}
+		return nil
+	})
+}
+
+type responseDecoder func(context.Context, *http.Response, io.Reader) error
+
+func (c *Client) doRequest(ctx context.Context, endpoint string, body any, decode responseDecoder) error {
 	const method = http.MethodPost
 	if ctx == nil {
 		return errors.New(errors.ErrInvalidRequest, "context is nil", nil)
@@ -167,7 +187,7 @@ func (c *Client) sendRequest(ctx context.Context, endpoint string, body, result 
 
 		resp, requestErr := c.httpClient.Do(req)
 		if requestErr == nil {
-			responseErr := readResponse(resp, c.maxResponseSize, result, validate)
+			responseErr := readResponse(requestCtx, resp, c.maxResponseSize, decode)
 			attrs := []slog.Attr{
 				slog.String("method", method),
 				slog.String("endpoint", endpoint),
@@ -271,7 +291,7 @@ func waitForRetry(ctx context.Context, waitTime time.Duration) error {
 	}
 }
 
-func readResponse(resp *http.Response, maxResponseSize int64, result any, validate func() error) error {
+func readResponse(ctx context.Context, resp *http.Response, maxResponseSize int64, decode responseDecoder) (err error) {
 	if resp == nil {
 		return errors.New(errors.ErrNetworkError, "got nil response", nil)
 	}
@@ -282,27 +302,52 @@ func readResponse(resp *http.Response, maxResponseSize int64, result any, valida
 		return readHTTPError(resp)
 	}
 
-	resBody, readErr := io.ReadAll(io.LimitReader(resp.Body, maxResponseSize+1))
-	closeErr := resp.Body.Close()
-	if readErr != nil {
-		return errors.New(errors.ErrNetworkError, "failed to read response body", readErr)
-	}
-	if int64(len(resBody)) > maxResponseSize {
-		return errors.New(errors.ErrResponseTooLarge, "response body exceeds configured limit", nil)
-	}
-	if closeErr != nil {
-		return errors.New(errors.ErrNetworkError, "failed to close response body", closeErr)
-	}
-
-	if err := json.Unmarshal(resBody, result); err != nil {
-		return invalidResponse(resp, "failed to decode response", err)
-	}
-	if validate != nil {
-		if err := validate(); err != nil {
-			return invalidResponse(resp, err.Error(), nil)
+	defer func() {
+		closeErr := resp.Body.Close()
+		if err != nil {
+			return
 		}
+		if closeErr != nil {
+			err = errors.New(errors.ErrNetworkError, "failed to close response body", closeErr)
+		} else if ctx.Err() != nil {
+			err = errors.New(errors.ErrNetworkError, "request context ended", ctx.Err())
+		}
+	}()
+
+	body := &responseReader{ctx: ctx, reader: io.LimitedReader{R: resp.Body, N: maxResponseSize + 1}}
+	err = decode(ctx, resp, body)
+	if body.err != nil {
+		return body.err
 	}
-	return nil
+	return err
+}
+
+// Keep read failures distinct from JSON errors even if a decoder reads ahead
+// or consumes the final bytes returned alongside an error.
+type responseReader struct {
+	ctx    context.Context
+	reader io.LimitedReader
+	err    error
+}
+
+func (r *responseReader) Read(p []byte) (int, error) {
+	if r.err != nil {
+		return 0, r.err
+	}
+	if err := r.ctx.Err(); err != nil {
+		r.err = errors.New(errors.ErrNetworkError, "request context ended", err)
+		return 0, r.err
+	}
+	n, err := r.reader.Read(p)
+	switch {
+	case err != nil && err != io.EOF:
+		r.err = errors.New(errors.ErrNetworkError, "failed to read response body", err)
+	case r.reader.N == 0:
+		r.err = errors.New(errors.ErrResponseTooLarge, "response body exceeds configured limit", nil)
+	default:
+		return n, err
+	}
+	return 0, r.err
 }
 
 func invalidResponse(resp *http.Response, message string, cause error) error {
@@ -408,13 +453,7 @@ func (c *Client) Sync(ctx context.Context, body models.Request) (models.Response
 		ServerTimestamp *int64 `json:"serverTimestamp"`
 	}
 	validate := func() error {
-		if result.ServerTimestamp == nil {
-			return stdErrors.New("missing or null serverTimestamp")
-		}
-		if *result.ServerTimestamp <= 0 {
-			return stdErrors.New("serverTimestamp must be positive")
-		}
-		return nil
+		return validateTimestamp(result.ServerTimestamp)
 	}
 	if err := c.sendRequest(ctx, "diff/", body, &result, validate); err != nil {
 		return models.Response{}, err
@@ -422,6 +461,16 @@ func (c *Client) Sync(ctx context.Context, body models.Request) (models.Response
 
 	result.Response.ServerTimestamp = *result.ServerTimestamp
 	return result.Response, nil
+}
+
+func validateTimestamp(timestamp *int64) error {
+	if timestamp == nil {
+		return stdErrors.New("missing or null serverTimestamp")
+	}
+	if *timestamp <= 0 {
+		return stdErrors.New("serverTimestamp must be positive")
+	}
+	return nil
 }
 
 // FullSync performs a full synchronization with ZenMoney API, retrieving all available data
