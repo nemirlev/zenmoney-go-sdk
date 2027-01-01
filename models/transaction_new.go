@@ -38,12 +38,27 @@ func WithTags(ids ...string) TransactionOption {
 // Each call generates a new UUID and sets created and changed to the same Unix
 // second. Keep the returned transaction when retrying a write.
 func NewExpense(user int, account string, instrument int, amount float64, opts ...TransactionOption) (Transaction, error) {
-	return newTransaction(Transaction{
-		User:          user,
-		IncomeAccount: account, OutcomeAccount: &account,
-		IncomeInstrument: instrument, OutcomeInstrument: instrument,
-		Outcome: amount,
-	}, opts...)
+	tx := singleAccount(user, account, instrument)
+	tx.Outcome = amount
+	return newTransaction(tx, opts...)
+}
+
+// NewIncome builds a validated income transaction with the same defaults and
+// options as NewExpense. The positive amount becomes income and outcome is zero.
+func NewIncome(user int, account string, instrument int, amount float64, opts ...TransactionOption) (Transaction, error) {
+	tx := singleAccount(user, account, instrument)
+	tx.Income = amount
+	return newTransaction(tx, opts...)
+}
+
+func singleAccount(user int, account string, instrument int) Transaction {
+	return Transaction{
+		User:              user,
+		IncomeAccount:     account,
+		OutcomeAccount:    &account,
+		IncomeInstrument:  instrument,
+		OutcomeInstrument: instrument,
+	}
 }
 
 func newTransaction(tx Transaction, opts ...TransactionOption) (Transaction, error) {
