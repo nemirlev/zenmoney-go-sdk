@@ -141,7 +141,39 @@ request starts and outcomes; `WARN` records describe scheduled retries.
 - Incremental synchronization from a specific timestamp
 - Force sync specific entities from a known server timestamp
 - Custom sync with specific parameters
+- Create a single transaction using a known sync cursor
 - Suggestions for categories and operation merchants
+
+### Creating a transaction
+
+Use the user, account and instrument IDs from your synced data. The local
+constructors `models.NewExpense`, `models.NewIncome` and `models.NewTransfer`
+generate one UUID per call. Save the transaction before submitting it so you
+can reconcile the same ID after a failure.
+
+```go
+tx, err := models.NewExpense(userID, accountID, instrumentID, 4.50,
+    models.WithPayee("Cafe"), models.WithTags(tagID))
+if err != nil {
+    return err
+}
+resp, err := client.CreateTransaction(ctx, lastCommitted.ServerTimestamp, tx)
+if err != nil {
+    return err
+}
+```
+
+`CreateTransaction` requires a positive cursor and runs `tx.ValidateForWrite()`
+before dispatch. You can also call this check explicitly before a custom
+`Sync`. The low-level method continues to accept other transaction shapes.
+
+A successful diff may include a competing edit or deletion. Look for
+`tx.ID` in `resp.Transaction` and in `resp.Deletion` entries whose object is
+`transaction`. Compare the returned version's `Changed`, `Deleted` and field
+values with the intended write. Resolve conflicts and apply all other
+changes before saving `resp.ServerTimestamp` with the updated state.
+After a transport failure, [reconcile from the previous cursor](#retrying-sync-writes)
+before resubmitting the same transaction.
 
 ### Streaming transactions
 
