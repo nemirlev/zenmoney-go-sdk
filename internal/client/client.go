@@ -408,7 +408,13 @@ func (c *Client) Suggest(ctx context.Context, transaction models.Transaction) (m
 // SuggestBatch sends a batch suggestion request to the ZenMoney API for multiple transactions.
 func (c *Client) SuggestBatch(ctx context.Context, transactions []models.Transaction) ([]models.Transaction, error) {
 	var result []models.Transaction
-	if err := c.sendRequest(ctx, "suggest/", transactions, &result, nil); err != nil {
+	validate := func() error {
+		if len(result) != len(transactions) {
+			return fmt.Errorf("expected %d suggestions, got %d", len(transactions), len(result))
+		}
+		return nil
+	}
+	if err := c.sendRequest(ctx, "suggest/", transactions, &result, validate); err != nil {
 		return nil, err
 	}
 
