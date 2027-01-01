@@ -159,8 +159,8 @@ checkpoint, rows := store.Snapshot("family")
 log.Printf("Stored %d rows through %d", len(rows), checkpoint.ServerTimestamp)
 ```
 
-Reuse the store for subsequent calls. Supply a durable `syncer.Store`
-to resume after a process restart.
+Reuse the store for subsequent calls. The [SQLite example](examples/sqlite/README.md)
+shows how to implement a durable `syncer.Store` and resume after a restart.
 
 ### Creating a transaction
 
