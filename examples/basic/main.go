@@ -7,7 +7,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/nemirlev/zenmoney-go-sdk/v3/api"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/api"
 )
 
 func main() {
@@ -31,8 +31,8 @@ func main() {
 
 	// Print accounts
 	for _, account := range resp.Account {
-		if account.Balance != nil {
-			fmt.Printf("Account: %s, Balance: %.2f\n", account.Title, *account.Balance)
+		if balance, ok := account.Balance.Get(); ok {
+			fmt.Printf("Account: %s, Balance: %s\n", account.Title, balance)
 		}
 	}
 
@@ -50,12 +50,12 @@ func main() {
 	for _, tx := range resp.Transaction {
 		switch {
 		case tx.IsTransfer():
-			fmt.Printf("%s  %.2f %s -> %.2f %s\n", tx.Date,
+			fmt.Printf("%s  %s %s -> %s %s\n", tx.Date,
 				tx.Outcome, unit(tx.OutcomeInstrument), tx.Income, unit(tx.IncomeInstrument))
 		case tx.IsIncome():
-			fmt.Printf("%s  +%.2f %s\n", tx.Date, tx.Income, unit(tx.IncomeInstrument))
+			fmt.Printf("%s  +%s %s\n", tx.Date, tx.Income, unit(tx.IncomeInstrument))
 		case tx.IsExpense():
-			fmt.Printf("%s  -%.2f %s\n", tx.Date, tx.Outcome, unit(tx.OutcomeInstrument))
+			fmt.Printf("%s  -%s %s\n", tx.Date, tx.Outcome, unit(tx.OutcomeInstrument))
 		}
 	}
 }

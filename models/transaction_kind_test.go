@@ -1,10 +1,9 @@
 package models_test
 
 import (
-	"math"
 	"testing"
 
-	"github.com/nemirlev/zenmoney-go-sdk/v3/models"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/models"
 	"github.com/stretchr/testify/require"
 )
 
@@ -15,19 +14,18 @@ func TestTransactionKind(t *testing.T) {
 		want string
 	}{
 		{"nil", nil, ""},
-		{"missing outcome", &models.Transaction{IncomeAccount: "a", Income: 1}, ""},
-		{"empty income", &models.Transaction{OutcomeAccount: new("a"), Income: 1, Outcome: 1}, ""},
-		{"empty outcome", &models.Transaction{IncomeAccount: "a", OutcomeAccount: new(""), Income: 1, Outcome: 1}, ""},
-		{"both empty", &models.Transaction{OutcomeAccount: new(""), Outcome: 1}, ""},
-		{"income", &models.Transaction{IncomeAccount: "a", OutcomeAccount: new("a"), Income: 1}, "income"},
-		{"expense", &models.Transaction{IncomeAccount: "a", OutcomeAccount: new("a"), Outcome: 2}, "expense"},
-		{"zero", &models.Transaction{IncomeAccount: "a", OutcomeAccount: new("a")}, ""},
-		{"ambiguous", &models.Transaction{IncomeAccount: "a", OutcomeAccount: new("a"), Income: 1, Outcome: 2}, ""},
-		{"one-sided", &models.Transaction{IncomeAccount: "a", OutcomeAccount: new("b"), Income: 1}, ""},
-		{"negative", &models.Transaction{IncomeAccount: "a", OutcomeAccount: new("b"), Income: 1, Outcome: -1}, ""},
-		{"infinite", &models.Transaction{IncomeAccount: "a", OutcomeAccount: new("a"), Outcome: math.Inf(1)}, ""},
-		{"transfer", &models.Transaction{IncomeAccount: "a", OutcomeAccount: new("b"), Income: 2, Outcome: 2}, "transfer"},
-		{"exchange", &models.Transaction{IncomeAccount: "a", OutcomeAccount: new("b"), Income: 90, Outcome: 1,
+		{"missing outcome", &models.Transaction{IncomeAccount: "a", Income: models.MustParseAmount("1")}, ""},
+		{"empty income", &models.Transaction{OutcomeAccount: models.Value("a"), Income: models.MustParseAmount("1"), Outcome: models.MustParseAmount("1")}, ""},
+		{"empty outcome", &models.Transaction{IncomeAccount: "a", OutcomeAccount: models.Value(""), Income: models.MustParseAmount("1"), Outcome: models.MustParseAmount("1")}, ""},
+		{"both empty", &models.Transaction{OutcomeAccount: models.Value(""), Outcome: models.MustParseAmount("1")}, ""},
+		{"income", &models.Transaction{IncomeAccount: "a", OutcomeAccount: models.Value("a"), Income: models.MustParseAmount("1")}, "income"},
+		{"expense", &models.Transaction{IncomeAccount: "a", OutcomeAccount: models.Value("a"), Outcome: models.MustParseAmount("2")}, "expense"},
+		{"zero", &models.Transaction{IncomeAccount: "a", OutcomeAccount: models.Value("a")}, ""},
+		{"ambiguous", &models.Transaction{IncomeAccount: "a", OutcomeAccount: models.Value("a"), Income: models.MustParseAmount("1"), Outcome: models.MustParseAmount("2")}, ""},
+		{"one-sided", &models.Transaction{IncomeAccount: "a", OutcomeAccount: models.Value("b"), Income: models.MustParseAmount("1")}, ""},
+		{"negative", &models.Transaction{IncomeAccount: "a", OutcomeAccount: models.Value("b"), Income: models.MustParseAmount("1"), Outcome: models.MustParseAmount("-1")}, ""},
+		{"transfer", &models.Transaction{IncomeAccount: "a", OutcomeAccount: models.Value("b"), Income: models.MustParseAmount("2"), Outcome: models.MustParseAmount("2")}, "transfer"},
+		{"exchange", &models.Transaction{IncomeAccount: "a", OutcomeAccount: models.Value("b"), Income: models.MustParseAmount("90"), Outcome: models.MustParseAmount("1"),
 			IncomeInstrument: 1, OutcomeInstrument: 2}, "transfer"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

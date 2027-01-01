@@ -4,7 +4,7 @@ import (
 	stdErrors "errors"
 	"testing"
 
-	sdkerrors "github.com/nemirlev/zenmoney-go-sdk/v3/errors"
+	sdkerrors "github.com/nemirlev/zenmoney-go-sdk/v4/errors"
 	"github.com/stretchr/testify/require"
 )
 

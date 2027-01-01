@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/nemirlev/zenmoney-go-sdk/v3/models"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/models"
 	"github.com/stretchr/testify/require"
 )
 
@@ -95,16 +95,16 @@ func TestAmountRoundTrip(t *testing.T) {
 }
 
 func TestAmountArithmetic(t *testing.T) {
-	var budget models.Budget
+	var budget float64
 	var cents int64
 	total := new(big.Rat)
 	dime := big.NewRat(1, 10)
 	for range 10000 {
-		budget.Outcome += 0.1
+		budget += 0.1
 		cents += 10
 		total.Add(total, dime)
 	}
-	require.NotEqual(t, float64(1000), budget.Outcome)
+	require.NotEqual(t, float64(1000), budget)
 	require.Equal(t, int64(100000), cents)
 	require.Equal(t, "1000", total.RatString())
 
@@ -142,7 +142,7 @@ func TestAmountBalance(t *testing.T) {
 
 func BenchmarkAmountRoundTrip(b *testing.B) {
 	input := []byte("12345.67")
-	for name, dst := range map[string]any{"float64": new(float64), "decimal": new(decimal)} {
+	for name, dst := range map[string]any{"float64": new(float64), "decimal": new(decimal), "Amount": new(models.Amount)} {
 		b.Run(name, func(b *testing.B) {
 			for b.Loop() {
 				if err := json.Unmarshal(input, dst); err != nil {

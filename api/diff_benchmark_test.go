@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nemirlev/zenmoney-go-sdk/v3/api"
-	"github.com/nemirlev/zenmoney-go-sdk/v3/models"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/api"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/models"
 )
 
 const benchmarkCursor = 1_750_000_000
@@ -30,13 +30,22 @@ func fullSyncPayload(b *testing.B, rows int) []byte {
 		}
 		stamp := int64(benchmarkCursor - rows + i)
 		payee := fmt.Sprintf("Coffee shop %02d", i%50)
+		// Keep the v3 benchmark's wire payload, including nulls and zero values.
 		tx := models.Transaction{
 			ID: fmt.Sprintf("00000000-0000-4000-8001-%012d", i), User: 42,
 			Created: stamp, Changed: stamp, Date: time.Unix(stamp, 0).UTC().Format(time.DateOnly),
-			Payee: payee, OriginalPayee: payee, Source: "import", Viewed: i%2 == 0,
-			Outcome: float64(100+i%5000) / 100, IncomeInstrument: 1, OutcomeInstrument: 1,
-			IncomeAccount: account, OutcomeAccount: &account,
-			Tag: []string{"00000000-0000-4000-8002-000000000001"},
+			Payee: models.Value(payee), OriginalPayee: models.Value(payee),
+			Source: models.Value("import"), Viewed: models.Value(i%2 == 0), Hold: models.Value(false),
+			Outcome:          models.MustParseAmount(fmt.Sprintf("%d.%02d", 1+i%5000/100, i%100)),
+			IncomeInstrument: 1, OutcomeInstrument: 1,
+			IncomeAccount: account, OutcomeAccount: models.Value(account),
+			Tag:    models.Value([]string{"00000000-0000-4000-8002-000000000001"}),
+			QRCode: models.Null[string](), Comment: models.Null[string](),
+			OpIncome: models.Value(models.Amount{}), OpOutcome: models.Value(models.Amount{}),
+			OpIncomeInstrument: models.Null[int](), OpOutcomeInstrument: models.Null[int](),
+			Latitude: models.Null[float64](), Longitude: models.Null[float64](),
+			Merchant: models.Null[string](), ReminderMarker: models.Null[string](),
+			IncomeBankID: models.Null[string](), OutcomeBankID: models.Null[string](),
 		}
 		if err := enc.Encode(tx); err != nil {
 			b.Fatal(err)

@@ -1,4 +1,4 @@
-module github.com/nemirlev/zenmoney-go-sdk/v3
+module github.com/nemirlev/zenmoney-go-sdk/v4
 
 go 1.27
 

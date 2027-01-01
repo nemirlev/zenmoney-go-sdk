@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nemirlev/zenmoney-go-sdk/v3/api"
-	"github.com/nemirlev/zenmoney-go-sdk/v3/models"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/api"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/models"
 	"github.com/stretchr/testify/require"
 )
 
@@ -101,7 +101,7 @@ func TestRequestEncodingFailure(t *testing.T) {
 	client, err := api.NewClient("test-token", api.WithHTTPClient(httpClient))
 	require.NoError(t, err)
 
-	_, err = client.Suggest(context.Background(), models.Transaction{Income: math.NaN()})
+	_, err = client.Suggest(context.Background(), models.Transaction{Latitude: models.Value(math.NaN())})
 	var apiErr *api.Error
 	require.ErrorAs(t, err, &apiErr)
 	require.Equal(t, api.ErrInvalidRequest, apiErr.Code)

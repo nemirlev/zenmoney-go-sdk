@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nemirlev/zenmoney-go-sdk/v3/api"
-	"github.com/nemirlev/zenmoney-go-sdk/v3/models"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/api"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/models"
 )
 
 func main() {
@@ -40,11 +40,11 @@ func main() {
 	for _, budget := range resp.Budget {
 		if strings.HasPrefix(budget.Date, currentMonth+"-") {
 			fmt.Printf("Budget for %s:\n", budget.Date)
-			fmt.Printf("  Income: %.2f (Locked: %v)\n", budget.Income, budget.IncomeLock)
-			fmt.Printf("  Outcome: %.2f (Locked: %v)\n", budget.Outcome, budget.OutcomeLock)
+			fmt.Printf("  Income: %s (Locked: %v)\n", budget.Income, budget.IncomeLock)
+			fmt.Printf("  Outcome: %s (Locked: %v)\n", budget.Outcome, budget.OutcomeLock)
 
-			if budget.Tag != nil {
-				fmt.Printf("  Category key: %s\n", *budget.Tag)
+			if tag, ok := budget.Tag.Get(); ok {
+				fmt.Printf("  Category key: %s\n", tag)
 			}
 		}
 	}

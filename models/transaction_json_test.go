@@ -5,37 +5,35 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/nemirlev/zenmoney-go-sdk/v3/models"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/models"
 	"github.com/stretchr/testify/require"
 )
 
 func TestTransactionJSONRoundTrip(t *testing.T) {
-	// In v3, null and missing keys both become Go zero values. For scalars
-	// these are indistinguishable from explicit zeros. Nil pointers and slices
-	// encode as null, so an empty string or tag list can still round-trip.
 	fields := []struct {
-		key               string
-		wantNullOrMissing string
-		zero              string
-		populated         string
+		key       string
+		zero      string
+		populated string
 	}{
-		{"payee", `""`, `""`, `"Книжная лавка"`},
-		{"originalPayee", `""`, `""`, `"Bookshop"`},
-		{"source", `""`, `""`, `"manual"`},
-		{"comment", `null`, `""`, `"Two books"`},
-		{"qrCode", `null`, `""`, `"receipt-1"`},
-		{"incomeAccount", `""`, `""`, `"account-1"`},
-		{"outcomeAccount", `null`, `""`, `"account-2"`},
-		{"incomeBankID", `null`, `""`, `"credit-1"`},
-		{"outcomeBankID", `null`, `""`, `"debit-1"`},
-		{"deleted", `false`, `false`, `true`},
-		{"viewed", `false`, `false`, `true`},
-		{"hold", `false`, `false`, `true`},
-		{"opIncome", `0`, `0`, `12.75`},
-		{"opOutcome", `0`, `0`, `8.25`},
-		{"opIncomeInstrument", `null`, `0`, `3`},
-		{"opOutcomeInstrument", `null`, `0`, `5`},
-		{"tag", `null`, `[]`, `["books","gifts"]`},
+		{"payee", `""`, `"Книжная лавка"`},
+		{"originalPayee", `""`, `"Bookshop"`},
+		{"source", `""`, `"manual"`},
+		{"comment", `""`, `"Two books"`},
+		{"qrCode", `""`, `"receipt-1"`},
+		{"outcomeAccount", `""`, `"account-2"`},
+		{"incomeBankID", `""`, `"credit-1"`},
+		{"outcomeBankID", `""`, `"debit-1"`},
+		{"viewed", `false`, `true`},
+		{"hold", `false`, `true`},
+		{"opIncome", `0`, `12.75`},
+		{"opOutcome", `0`, `8.25`},
+		{"opIncomeInstrument", `0`, `3`},
+		{"opOutcomeInstrument", `0`, `5`},
+		{"latitude", "0", "33.5"},
+		{"longitude", "0", "-77.25"},
+		{"merchant", `""`, `"merchant-1"`},
+		{"reminderMarker", `""`, `"marker-1"`},
+		{"tag", `[]`, `["books","gifts"]`},
 	}
 
 	for _, field := range fields {
@@ -47,13 +45,17 @@ func TestTransactionJSONRoundTrip(t *testing.T) {
 			input string
 			want  string
 		}{
-			{"missing", `{}`, field.wantNullOrMissing},
-			{"null", withValue(`null`), field.wantNullOrMissing},
+			{"missing", "{}", ""},
+			{"null", withValue(`null`), "null"},
 			{"zero", withValue(field.zero), field.zero},
 			{"populated", withValue(field.populated), field.populated},
 		} {
 			t.Run(field.key+"/"+tc.name, func(t *testing.T) {
 				got := roundTripFields(t, tc.input, &models.Transaction{})
+				if tc.want == "" {
+					require.NotContains(t, got, field.key)
+					return
+				}
 				require.Contains(t, got, field.key)
 				require.JSONEq(t, tc.want, string(got[field.key]))
 			})
@@ -62,26 +64,15 @@ func TestTransactionJSONRoundTrip(t *testing.T) {
 }
 
 func TestMCCJSONRoundTrip(t *testing.T) {
-	// Transaction has no mcc field in v3, so decoding drops the key.
-	// Merchant.MCC preserves explicit codes but encodes a missing key as null.
-	for _, tc := range []struct {
-		name         string
-		input        string
-		wantMerchant string
-	}{
-		{"missing", `{}`, `null`},
-		{"null", `{"mcc":null}`, `null`},
-		{"zero", `{"mcc":0}`, `0`},
-		{"populated", `{"mcc":5942}`, `5942`},
+	for _, input := range []string{
+		`{}`, `{"mcc":null}`, `{"mcc":0}`, `{"mcc":5942}`,
 	} {
-		t.Run(tc.name, func(t *testing.T) {
-			transaction := roundTripFields(t, tc.input, &models.Transaction{})
-			require.NotContains(t, transaction, "mcc")
-
-			merchant := roundTripFields(t, tc.input, &models.Merchant{})
-			require.Contains(t, merchant, "mcc")
-			require.JSONEq(t, tc.wantMerchant, string(merchant["mcc"]))
-		})
+		var want map[string]json.RawMessage
+		require.NoError(t, json.Unmarshal([]byte(input), &want))
+		for _, model := range []any{&models.Transaction{}, &models.Merchant{}} {
+			got := roundTripFields(t, input, model)
+			require.Equal(t, want["mcc"], got["mcc"])
+		}
 	}
 }
 

@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nemirlev/zenmoney-go-sdk/v3/errors"
-	"github.com/nemirlev/zenmoney-go-sdk/v3/models"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/errors"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/models"
 	"github.com/stretchr/testify/require"
 )
 
@@ -515,12 +515,12 @@ func TestSuggest(t *testing.T) {
 
 			var reqTx models.Transaction
 			require.NoError(t, json.NewDecoder(r.Body).Decode(&reqTx))
-			require.Equal(t, "McDonalds", reqTx.Payee)
+			require.Equal(t, models.Value("McDonalds"), reqTx.Payee)
 
 			suggestion := models.Transaction{
-				Payee:    "McDonalds",
-				Merchant: stringPtr("mcdonalds-1"),
-				Tag:      []string{"food", "fast-food"},
+				Payee:    models.Value("McDonalds"),
+				Merchant: models.Value("mcdonalds-1"),
+				Tag:      models.Value([]string{"food", "fast-food"}),
 			}
 			err := json.NewEncoder(w).Encode(suggestion)
 			require.NoError(t, err)
@@ -528,14 +528,14 @@ func TestSuggest(t *testing.T) {
 		defer server.Close()
 
 		tx := models.Transaction{
-			Payee: "McDonalds",
+			Payee: models.Value("McDonalds"),
 		}
 
 		suggestion, err := client.Suggest(context.Background(), tx)
 		require.NoError(t, err)
-		require.Equal(t, "McDonalds", suggestion.Payee)
-		require.Equal(t, "mcdonalds-1", *suggestion.Merchant)
-		require.Equal(t, []string{"food", "fast-food"}, suggestion.Tag)
+		require.Equal(t, models.Value("McDonalds"), suggestion.Payee)
+		require.Equal(t, models.Value("mcdonalds-1"), suggestion.Merchant)
+		require.Equal(t, models.Value([]string{"food", "fast-food"}), suggestion.Tag)
 	})
 
 	t.Run("handles server error", func(t *testing.T) {
@@ -561,19 +561,19 @@ func TestSuggestBatch(t *testing.T) {
 			var reqTxs []models.Transaction
 			require.NoError(t, json.NewDecoder(r.Body).Decode(&reqTxs))
 			require.Len(t, reqTxs, 2)
-			require.Equal(t, "McDonalds", reqTxs[0].Payee)
-			require.Equal(t, "Starbucks", reqTxs[1].Payee)
+			require.Equal(t, models.Value("McDonalds"), reqTxs[0].Payee)
+			require.Equal(t, models.Value("Starbucks"), reqTxs[1].Payee)
 
 			suggestions := []models.Transaction{
 				{
-					Payee:    "McDonalds",
-					Merchant: stringPtr("mcdonalds-1"),
-					Tag:      []string{"food", "fast-food"},
+					Payee:    models.Value("McDonalds"),
+					Merchant: models.Value("mcdonalds-1"),
+					Tag:      models.Value([]string{"food", "fast-food"}),
 				},
 				{
-					Payee:    "Starbucks",
-					Merchant: stringPtr("starbucks-1"),
-					Tag:      []string{"food", "coffee"},
+					Payee:    models.Value("Starbucks"),
+					Merchant: models.Value("starbucks-1"),
+					Tag:      models.Value([]string{"food", "coffee"}),
 				},
 			}
 			err := json.NewEncoder(w).Encode(suggestions)
@@ -582,19 +582,19 @@ func TestSuggestBatch(t *testing.T) {
 		defer server.Close()
 
 		txs := []models.Transaction{
-			{Payee: "McDonalds"},
-			{Payee: "Starbucks"},
+			{Payee: models.Value("McDonalds")},
+			{Payee: models.Value("Starbucks")},
 		}
 
 		suggestions, err := client.SuggestBatch(context.Background(), txs)
 		require.NoError(t, err)
 		require.Len(t, suggestions, 2)
-		require.Equal(t, "McDonalds", suggestions[0].Payee)
-		require.Equal(t, "mcdonalds-1", *suggestions[0].Merchant)
-		require.Equal(t, []string{"food", "fast-food"}, suggestions[0].Tag)
-		require.Equal(t, "Starbucks", suggestions[1].Payee)
-		require.Equal(t, "starbucks-1", *suggestions[1].Merchant)
-		require.Equal(t, []string{"food", "coffee"}, suggestions[1].Tag)
+		require.Equal(t, models.Value("McDonalds"), suggestions[0].Payee)
+		require.Equal(t, models.Value("mcdonalds-1"), suggestions[0].Merchant)
+		require.Equal(t, models.Value([]string{"food", "fast-food"}), suggestions[0].Tag)
+		require.Equal(t, models.Value("Starbucks"), suggestions[1].Payee)
+		require.Equal(t, models.Value("starbucks-1"), suggestions[1].Merchant)
+		require.Equal(t, models.Value([]string{"food", "coffee"}), suggestions[1].Tag)
 	})
 
 	t.Run("handles empty batch", func(t *testing.T) {
@@ -818,8 +818,4 @@ func TestForceSyncEntitiesSince(t *testing.T) {
 		_, err := client.ForceSyncEntitiesSince(ctx, time.Now(), models.EntityTypeTransaction)
 		require.Error(t, err)
 	})
-}
-
-func stringPtr(s string) *string {
-	return &s
 }

@@ -8,7 +8,7 @@ import (
 
 type transactionOptions struct {
 	date  string
-	payee string
+	payee Field[string]
 	tags  []string
 }
 
@@ -24,12 +24,13 @@ func WithDate(date string) TransactionOption {
 
 // WithPayee sets the transaction's payee.
 func WithPayee(payee string) TransactionOption {
-	return func(o *transactionOptions) { o.payee = payee }
+	return func(o *transactionOptions) { o.payee = Value(payee) }
 }
 
-// WithTags sets the transaction's category IDs.
+// WithTags sets the transaction's category IDs. WithTags() sends an empty
+// array. Without this option, a new transaction sends null.
 func WithTags(ids ...string) TransactionOption {
-	tags := slices.Clone(ids)
+	tags := append([]string{}, ids...)
 	return func(o *transactionOptions) { o.tags = slices.Clone(tags) }
 }
 
@@ -37,7 +38,7 @@ func WithTags(ids ...string) TransactionOption {
 // account and instrument. The positive amount becomes outcome and income is zero.
 // Each call generates a new UUID and sets created and changed to the same Unix
 // second. Keep the returned transaction when retrying a write.
-func NewExpense(user int, account string, instrument int, amount float64, opts ...TransactionOption) (Transaction, error) {
+func NewExpense(user int, account string, instrument int, amount Amount, opts ...TransactionOption) (Transaction, error) {
 	tx := singleAccount(user, account, instrument)
 	tx.Outcome = amount
 	return newTransaction(tx, opts...)
@@ -45,7 +46,7 @@ func NewExpense(user int, account string, instrument int, amount float64, opts .
 
 // NewIncome builds a validated income transaction with the same defaults and
 // options as NewExpense. The positive amount becomes income and outcome is zero.
-func NewIncome(user int, account string, instrument int, amount float64, opts ...TransactionOption) (Transaction, error) {
+func NewIncome(user int, account string, instrument int, amount Amount, opts ...TransactionOption) (Transaction, error) {
 	tx := singleAccount(user, account, instrument)
 	tx.Income = amount
 	return newTransaction(tx, opts...)
@@ -55,7 +56,7 @@ func singleAccount(user int, account string, instrument int) Transaction {
 	return Transaction{
 		User:              user,
 		IncomeAccount:     account,
-		OutcomeAccount:    &account,
+		OutcomeAccount:    Value(account),
 		IncomeInstrument:  instrument,
 		OutcomeInstrument: instrument,
 	}
@@ -65,7 +66,7 @@ func singleAccount(user int, account string, instrument int) Transaction {
 type TransferSide struct {
 	Account    string
 	Instrument int
-	Amount     float64
+	Amount     Amount
 }
 
 // NewTransfer debits source and credits destination using the defaults of
@@ -77,7 +78,7 @@ func NewTransfer(user int, source, destination TransferSide, opts ...Transaction
 	}
 	return newTransaction(Transaction{
 		User:              user,
-		OutcomeAccount:    &source.Account,
+		OutcomeAccount:    Value(source.Account),
 		OutcomeInstrument: source.Instrument,
 		Outcome:           source.Amount,
 		IncomeAccount:     destination.Account,
@@ -88,16 +89,23 @@ func NewTransfer(user int, source, destination TransferSide, opts ...Transaction
 
 func newTransaction(tx Transaction, opts ...TransactionOption) (Transaction, error) {
 	now := time.Now()
-	options := transactionOptions{date: now.Format(time.DateOnly)}
+	options := transactionOptions{date: now.Format(time.DateOnly), payee: Null[string]()}
 	for _, opt := range opts {
 		if opt == nil {
 			return Transaction{}, invalidTransaction("nil transaction option")
 		}
 		opt(&options)
 	}
+	// Supply explicit nulls for the nullable members of a new diff record.
+	tx.Hold = Null[bool]()
+	tx.OriginalPayee, tx.Comment, tx.Merchant = Null[string](), Null[string](), Null[string]()
+	tx.ReminderMarker, tx.MCC = Null[string](), Null[int]()
+	tx.OpIncome, tx.OpOutcome = Null[Amount](), Null[Amount]()
+	tx.OpIncomeInstrument, tx.OpOutcomeInstrument = Null[int](), Null[int]()
+	tx.Latitude, tx.Longitude = Null[float64](), Null[float64]()
 	tx.ID = uuid.NewV4().String()
 	tx.Created, tx.Changed = now.Unix(), now.Unix()
-	tx.Date, tx.Payee, tx.Tag = options.date, options.payee, options.tags
+	tx.Date, tx.Payee, tx.Tag = options.date, options.payee, Value(options.tags)
 	if err := tx.ValidateForWrite(); err != nil {
 		return Transaction{}, err
 	}

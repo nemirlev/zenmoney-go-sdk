@@ -4,22 +4,22 @@ import (
 	"math"
 	"testing"
 
-	"github.com/nemirlev/zenmoney-go-sdk/v3/errors"
-	"github.com/nemirlev/zenmoney-go-sdk/v3/models"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/errors"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/models"
 	"github.com/stretchr/testify/require"
 )
 
 func TestValidateForWrite(t *testing.T) {
 	income := models.Transaction{
 		ID: "private-id", User: 42, Date: "2024-02-29", Created: 100, Changed: 100,
-		IncomeAccount: "private-account", OutcomeAccount: new("private-account"),
-		IncomeInstrument: 1, OutcomeInstrument: 1, Income: 10, Outcome: 0,
-		Payee: "private-payee",
+		IncomeAccount: "private-account", OutcomeAccount: models.Value("private-account"),
+		IncomeInstrument: 1, OutcomeInstrument: 1, Income: models.MustParseAmount("10"), Outcome: models.MustParseAmount("0"),
+		Payee: models.Value("private-payee"),
 	}
 	expense := income
-	expense.Income, expense.Outcome = 0, 10
+	expense.Income, expense.Outcome = models.Amount{}, models.MustParseAmount("10")
 	transfer := income
-	transfer.OutcomeAccount, transfer.OutcomeInstrument, transfer.Outcome = new("other"), 2, 15
+	transfer.OutcomeAccount, transfer.OutcomeInstrument, transfer.Outcome = models.Value("other"), 2, models.MustParseAmount("15")
 	for name, tx := range map[string]models.Transaction{"income": income, "expense": expense, "transfer": transfer} {
 		t.Run(name, func(t *testing.T) {
 			require.NoError(t, tx.ValidateForWrite())
@@ -37,8 +37,8 @@ func TestValidateForWrite(t *testing.T) {
 		{"blank ID", "id", func(tx *models.Transaction) { tx.ID = " " }},
 		{"user", "user", func(tx *models.Transaction) { tx.User = 0 }},
 		{"missing account", "incomeAccount", func(tx *models.Transaction) { tx.IncomeAccount = "" }},
-		{"nil account", "outcomeAccount", func(tx *models.Transaction) { tx.OutcomeAccount = nil }},
-		{"blank account", "outcomeAccount", func(tx *models.Transaction) { tx.OutcomeAccount = new(" ") }},
+		{"nil account", "outcomeAccount", func(tx *models.Transaction) { tx.OutcomeAccount = models.Null[string]() }},
+		{"blank account", "outcomeAccount", func(tx *models.Transaction) { tx.OutcomeAccount = models.Value(" ") }},
 		{"missing instrument", "incomeInstrument", func(tx *models.Transaction) { tx.IncomeInstrument = 0 }},
 		{"invalid instrument", "outcomeInstrument", func(tx *models.Transaction) { tx.OutcomeInstrument = -1 }},
 		{"different instruments", "outcomeInstrument", func(tx *models.Transaction) { tx.OutcomeInstrument = 2 }},
@@ -46,19 +46,17 @@ func TestValidateForWrite(t *testing.T) {
 		{"changed", "changed", func(tx *models.Transaction) { tx.Changed = 99 }},
 		{"non-leap year", "date", func(tx *models.Transaction) { tx.Date = "2023-02-29" }},
 		{"bad format", "date", func(tx *models.Transaction) { tx.Date = "private-date" }},
-		{"two zeros", "income", func(tx *models.Transaction) { tx.Income = 0 }},
-		{"two positives", "outcome", func(tx *models.Transaction) { tx.Outcome = 10 }},
-		{"no credit", "income", func(tx *models.Transaction) { *tx = transfer; tx.Income = 0 }},
-		{"no debit", "outcome", func(tx *models.Transaction) { *tx = transfer; tx.Outcome = 0 }},
-		{"negative amount", "income", func(tx *models.Transaction) { tx.Income = -1 }},
-		{"NaN", "outcome", func(tx *models.Transaction) { tx.Outcome = math.NaN() }},
-		{"infinity", "income", func(tx *models.Transaction) { tx.Income = math.Inf(1) }},
-		{"negative infinity", "opOutcome", func(tx *models.Transaction) { tx.OpOutcome = math.Inf(-1) }},
-		{"missing op instrument", "opIncomeInstrument", func(tx *models.Transaction) { tx.OpIncome = 10 }},
-		{"invalid op instrument", "opOutcomeInstrument", func(tx *models.Transaction) { tx.OpOutcomeInstrument = new(0) }},
-		{"empty tag", "tag", func(tx *models.Transaction) { tx.Tag = []string{"private-tag", ""} }},
-		{"latitude", "latitude", func(tx *models.Transaction) { tx.Latitude = new(math.NaN()) }},
-		{"longitude", "longitude", func(tx *models.Transaction) { tx.Longitude = new(math.Inf(1)) }},
+		{"two zeros", "income", func(tx *models.Transaction) { tx.Income = models.MustParseAmount("0") }},
+		{"two positives", "outcome", func(tx *models.Transaction) { tx.Outcome = models.MustParseAmount("10") }},
+		{"no credit", "income", func(tx *models.Transaction) { *tx = transfer; tx.Income = models.MustParseAmount("0") }},
+		{"no debit", "outcome", func(tx *models.Transaction) { *tx = transfer; tx.Outcome = models.MustParseAmount("0") }},
+		{"negative amount", "income", func(tx *models.Transaction) { tx.Income = models.MustParseAmount("-1") }},
+		{"negative operational amount", "opOutcome", func(tx *models.Transaction) { tx.OpOutcome = models.Value(models.MustParseAmount("-1")) }},
+		{"missing op instrument", "opIncomeInstrument", func(tx *models.Transaction) { tx.OpIncome = models.Value(models.MustParseAmount("10")) }},
+		{"invalid op instrument", "opOutcomeInstrument", func(tx *models.Transaction) { tx.OpOutcomeInstrument = models.Value(0) }},
+		{"empty tag", "tag", func(tx *models.Transaction) { tx.Tag = models.Value([]string{"private-tag", ""}) }},
+		{"latitude", "latitude", func(tx *models.Transaction) { tx.Latitude = models.Value(math.NaN()) }},
+		{"longitude", "longitude", func(tx *models.Transaction) { tx.Longitude = models.Value(math.Inf(1)) }},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			tx := income

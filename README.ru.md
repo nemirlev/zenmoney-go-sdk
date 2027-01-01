@@ -1,19 +1,25 @@
 # Go SDK для Дзен-мани
 
-[English](README.md) · [Примеры](examples/README.md) · [Справочник Go](https://pkg.go.dev/github.com/nemirlev/zenmoney-go-sdk/v3@v3.4.0/api) · [Документация API Дзен-мани](https://github.com/zenmoney/ZenPlugins/wiki/ZenMoney-API)
+[English](README.md) · [Примеры](examples/README.md) · [Справочник Go](https://pkg.go.dev/github.com/nemirlev/zenmoney-go-sdk/v4@v4.0.0/api) · [Документация API Дзен-мани](https://github.com/zenmoney/ZenPlugins/wiki/ZenMoney-API)
 
 С помощью SDK можно загрузить счета и операции, получать изменения с момента
 последней синхронизации, создавать операции и запрашивать подсказки для категорий.
 
+**Переход с v3 на v4.** Замените суффикс `/v3` в импортах на `/v4`.
+Для денежных сумм используйте `models.ParseAmount("19.90")` и проверяйте
+ошибку. Поля типа `models.Field[T]` различают пропущенный ключ,
+явный `null` и заданное значение, включая ноль. Примеры изменений есть
+в [руководстве по миграции](docs/migrating-to-v4.md).
+
 ## Установка
 
-Для SDK версии `v3.4.0` нужен Go 1.27 или новее. Для запросов к API понадобится
+Для SDK версии `v4.0.0` нужен Go 1.27 или новее. Для запросов к API понадобится
 учётная запись Дзен-мани. В пустом каталоге выполните следующие команды.
 Если в проекте уже есть `go.mod`, пропустите первую команду.
 
 ```sh
 go mod init example.org/zenmoney-demo
-go get github.com/nemirlev/zenmoney-go-sdk/v3@v3.4.0
+go get github.com/nemirlev/zenmoney-go-sdk/v4@v4.0.0
 ```
 
 ## Токен доступа
@@ -46,7 +52,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/nemirlev/zenmoney-go-sdk/v3/api"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/api"
 )
 
 func main() {

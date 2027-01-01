@@ -2,6 +2,12 @@
 
 ## [4.0.0](https://github.com/nemirlev/zenmoney-go-sdk/compare/v3.4.1...v4.0.0) (2027-01-01)
 
+### ⚠ BREAKING CHANGES
+
+* Switch all SDK imports to `github.com/nemirlev/zenmoney-go-sdk/v4`. See the [v4 migration guide](https://github.com/nemirlev/zenmoney-go-sdk/blob/v4.0.0/docs/migrating-to-v4.md) for updated examples and sync costs.
+* Use `models.Amount` for balances, budgets, transaction and reminder amounts, transfer legs and amount hints. Parse decimal text with `models.ParseAmount`. JSON amounts remain unquoted numbers. Rates remain float64.
+* Use `models.Field[T]` on [nullable and optional fields](https://github.com/nemirlev/zenmoney-go-sdk/blob/v4.0.0/docs/v4-fields.md). Set values with `models.Value`, send null with `models.Null[T]()` and read with `Get`. A zero Field omits the key. Include explicit nulls when creating a category. Transaction MCC is now preserved.
+* Supply an explicit budget tag or `models.Null[string]()` for uncategorized operations. `syncer.Pull` rejects omitted budget tags to avoid overwriting the wrong record.
 
 ### 📚 Documentation
 

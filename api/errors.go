@@ -1,6 +1,6 @@
 package api
 
-import sdkerrors "github.com/nemirlev/zenmoney-go-sdk/v3/errors"
+import sdkerrors "github.com/nemirlev/zenmoney-go-sdk/v4/errors"
 
 // ErrorCode identifies a category of SDK error.
 type ErrorCode = sdkerrors.ErrorCode

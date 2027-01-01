@@ -10,7 +10,7 @@ Unknown keys are outside this guarantee.
 ## Transaction audit
 
 The [transaction schema](https://github.com/zenmoney/ZenPlugins/wiki/ZenMoney-API#transaction),
-[tracked diff](../example.json) and [v3 round trips](../models/transaction_json_test.go)
+[tracked diff](../example.json) and [v3 round trips](https://github.com/nemirlev/zenmoney-go-sdk/blob/v3.4.1/models/transaction_json_test.go)
 cover different cases. The fixture has a deleted record with a null
 `outcomeAccount`, zero operational amounts, null operational instruments,
 null tags and a false hold. It lacks a transaction MCC. Synthetic inputs expose
@@ -84,15 +84,12 @@ hint. Non-nil pointers and non-nil empty tag slices send explicit values.
 Never use a suggestion response as a complete diff write. Merge selected
 hints into the original record instead.
 
-## Verification and rollout
+## Verification
 
-Run `go test ./models ./internal/v4model` for the
-[prototype](../internal/v4model/field_test.go). It overlays representative
-fields on the tracked transaction, edits only the comment and compares every
-JSON member for four input states. It also checks the other six entities.
-
-For the major release, move the wrapper into models, apply it to the listed
-fields, add transaction MCC and use [Amount](v4-amounts.md) for monetary
-values. Update constructors, validation, budget identity in syncer, examples
-and tests together. Verify the fixture and synthetic records against the
-public v4 models. Keep all incompatible declarations out of v3.
+Run `go test ./models ./syncer`. The [public model tests](../models/field_test.go)
+extend the [prototype from #99](https://github.com/nemirlev/zenmoney-go-sdk/blob/493d3a3ccae9b836166bd15201f8dfd7238cd2c3/internal/v4model/field_test.go).
+They edit only the comment on a tracked transaction and compare every JSON
+member for four input states. Other tests cover the six remaining editable
+entities and reject an incomplete budget key before committing the cursor.
+See the [migration guide](migrating-to-v4.md) for constructor defaults and
+the [Amount decision](v4-amounts.md) for exact arithmetic.

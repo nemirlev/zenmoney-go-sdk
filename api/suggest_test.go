@@ -10,8 +10,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/nemirlev/zenmoney-go-sdk/v3/api"
-	"github.com/nemirlev/zenmoney-go-sdk/v3/models"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/api"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/models"
 	"github.com/stretchr/testify/require"
 )
 
@@ -23,7 +23,7 @@ func TestSuggestUsesPublicClient(t *testing.T) {
 
 			var got models.Transaction
 			require.NoError(t, json.NewDecoder(req.Body).Decode(&got))
-			require.Equal(t, "Coffee shop", got.Payee)
+			require.Equal(t, models.Value("Coffee shop"), got.Payee)
 
 			return jsonResponse(`{"payee":"Coffee shop","tag":["food"]}`), nil
 		}),
@@ -31,11 +31,11 @@ func TestSuggestUsesPublicClient(t *testing.T) {
 	client, err := api.NewClient("test-token", api.WithHTTPClient(httpClient))
 	require.NoError(t, err)
 
-	suggestion, err := client.Suggest(context.Background(), models.Transaction{Payee: "Coffee shop"})
+	suggestion, err := client.Suggest(context.Background(), models.Transaction{Payee: models.Value("Coffee shop")})
 
 	require.NoError(t, err)
-	require.Equal(t, "Coffee shop", suggestion.Payee)
-	require.Equal(t, []string{"food"}, suggestion.Tag)
+	require.Equal(t, models.Value("Coffee shop"), suggestion.Payee)
+	require.Equal(t, models.Value([]string{"food"}), suggestion.Tag)
 }
 
 func TestSuggestBatchPreservesOrder(t *testing.T) {
@@ -43,7 +43,7 @@ func TestSuggestBatchPreservesOrder(t *testing.T) {
 		Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
 			var got []models.Transaction
 			require.NoError(t, json.NewDecoder(req.Body).Decode(&got))
-			require.Equal(t, []string{"First", "Second"}, []string{got[0].Payee, got[1].Payee})
+			require.Equal(t, []models.Field[string]{models.Value("First"), models.Value("Second")}, []models.Field[string]{got[0].Payee, got[1].Payee})
 
 			return jsonResponse(`[{"payee":"First","tag":["one"]},{"payee":"Second","tag":["two"]}]`), nil
 		}),
@@ -52,17 +52,17 @@ func TestSuggestBatchPreservesOrder(t *testing.T) {
 	require.NoError(t, err)
 
 	suggestions, err := client.SuggestBatch(context.Background(), []models.Transaction{
-		{Payee: "First"},
-		{Payee: "Second"},
+		{Payee: models.Value("First")},
+		{Payee: models.Value("Second")},
 	})
 
 	require.NoError(t, err)
 	require.Len(t, suggestions, 2)
-	require.Equal(t, []string{"First", "Second"}, []string{suggestions[0].Payee, suggestions[1].Payee})
+	require.Equal(t, []models.Field[string]{models.Value("First"), models.Value("Second")}, []models.Field[string]{suggestions[0].Payee, suggestions[1].Payee})
 }
 
 func TestSuggestBatchRejectsMismatchedCounts(t *testing.T) {
-	input := []models.Transaction{{Payee: "private-input"}, {Payee: "second"}}
+	input := []models.Transaction{{Payee: models.Value("private-input")}, {Payee: models.Value("second")}}
 	tests := []struct {
 		name, body string
 		count      int
@@ -131,7 +131,7 @@ func TestSuggestPartialSendsOnlyPayee(t *testing.T) {
 
 	got, err := client.SuggestPartial(t.Context(), models.SuggestRequest{Payee: new("Coffee shop")})
 	require.NoError(t, err)
-	require.Equal(t, []string{"food"}, got.Tag)
+	require.Equal(t, models.Value([]string{"food"}), got.Tag)
 }
 
 func TestSuggestPartialBatchPreservesFieldsAndOrder(t *testing.T) {
@@ -147,10 +147,10 @@ func TestSuggestPartialBatchPreservesFieldsAndOrder(t *testing.T) {
 
 	got, err := client.SuggestPartialBatch(t.Context(), []models.SuggestRequest{
 		{Payee: new("First")},
-		{Payee: new("Second"), Income: new(0.0), Hold: new(false), Tag: []string{}, Comment: new("")},
+		{Payee: new("Second"), Income: new(models.Amount), Hold: new(false), Tag: []string{}, Comment: new("")},
 	})
 	require.NoError(t, err)
-	require.Equal(t, []models.Transaction{{Tag: []string{"one"}}, {Tag: []string{"two"}}}, got)
+	require.Equal(t, []models.Transaction{{Tag: models.Value([]string{"one"})}, {Tag: models.Value([]string{"two"})}}, got)
 }
 
 func TestSuggestPartialBatchChecksCount(t *testing.T) {

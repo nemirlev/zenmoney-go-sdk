@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nemirlev/zenmoney-go-sdk/v3/errors"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/errors"
 )
 
 // ValidateForWrite checks a complete, live income, expense or transfer before
@@ -29,7 +29,7 @@ func (tx *Transaction) ValidateForWrite() error {
 		return invalidTransaction("user must be positive")
 	case strings.TrimSpace(tx.IncomeAccount) == "":
 		return invalidTransaction("incomeAccount is required")
-	case tx.OutcomeAccount == nil || strings.TrimSpace(*tx.OutcomeAccount) == "":
+	case strings.TrimSpace(tx.OutcomeAccount.value) == "":
 		return invalidTransaction("outcomeAccount is required")
 	case tx.IncomeInstrument <= 0:
 		return invalidTransaction("incomeInstrument must be positive")
@@ -46,25 +46,25 @@ func (tx *Transaction) ValidateForWrite() error {
 
 	for _, field := range []struct {
 		name   string
-		amount float64
+		amount Amount
 	}{
 		{"income", tx.Income}, {"outcome", tx.Outcome},
-		{"opIncome", tx.OpIncome}, {"opOutcome", tx.OpOutcome},
+		{"opIncome", tx.OpIncome.value}, {"opOutcome", tx.OpOutcome.value},
 	} {
-		if field.amount != 0 && !positiveAmount(field.amount) {
-			return invalidTransaction(field.name + " must be finite and non-negative")
+		if field.amount.Sign() < 0 {
+			return invalidTransaction(field.name + " must be non-negative")
 		}
 	}
-	if tx.IncomeAccount == *tx.OutcomeAccount {
+	if tx.IncomeAccount == tx.OutcomeAccount.value {
 		if tx.IncomeInstrument != tx.OutcomeInstrument {
 			return invalidTransaction("incomeInstrument and outcomeInstrument must match for one account")
 		}
-		if (tx.Income == 0) == (tx.Outcome == 0) {
+		if tx.Income.IsZero() == tx.Outcome.IsZero() {
 			return invalidTransaction("exactly one of income and outcome must be positive for one account")
 		}
-	} else if tx.Income == 0 {
+	} else if tx.Income.IsZero() {
 		return invalidTransaction("income must be positive for a transfer")
-	} else if tx.Outcome == 0 {
+	} else if tx.Outcome.IsZero() {
 		return invalidTransaction("outcome must be positive for a transfer")
 	}
 
@@ -74,25 +74,25 @@ func (tx *Transaction) ValidateForWrite() error {
 	if !validOpInstrument(tx.OpOutcome, tx.OpOutcomeInstrument) {
 		return invalidTransaction("opOutcomeInstrument must be positive when supplied or opOutcome is positive")
 	}
-	for _, id := range tx.Tag {
+	for _, id := range tx.Tag.value {
 		if strings.TrimSpace(id) == "" {
 			return invalidTransaction("tag contains an empty ID")
 		}
 	}
-	if tx.Latitude != nil && (math.IsNaN(*tx.Latitude) || math.IsInf(*tx.Latitude, 0)) {
+	if v, ok := tx.Latitude.Get(); ok && (math.IsNaN(v) || math.IsInf(v, 0)) {
 		return invalidTransaction("latitude must be finite")
 	}
-	if tx.Longitude != nil && (math.IsNaN(*tx.Longitude) || math.IsInf(*tx.Longitude, 0)) {
+	if v, ok := tx.Longitude.Get(); ok && (math.IsNaN(v) || math.IsInf(v, 0)) {
 		return invalidTransaction("longitude must be finite")
 	}
 	return nil
 }
 
-func validOpInstrument(amount float64, id *int) bool {
-	if id == nil {
-		return amount == 0
+func validOpInstrument(amount Field[Amount], id Field[int]) bool {
+	if v, ok := id.Get(); ok {
+		return v > 0
 	}
-	return *id > 0
+	return amount.value.IsZero()
 }
 
 func invalidTransaction(message string) error {

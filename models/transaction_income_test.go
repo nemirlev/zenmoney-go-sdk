@@ -3,25 +3,25 @@ package models_test
 import (
 	"encoding/json"
 	"fmt"
-	"math"
 	"testing"
 	"uuid"
 
-	"github.com/nemirlev/zenmoney-go-sdk/v3/models"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/models"
 	"github.com/stretchr/testify/require"
 )
 
 func ExampleNewIncome() {
-	tx, err := models.NewIncome(42, "checking", 1, 1250, models.WithPayee("Example employer"))
+	tx, err := models.NewIncome(42, "checking", 1, models.MustParseAmount("1250"), models.WithPayee("Example employer"))
 	if err != nil {
 		panic(err)
 	}
-	fmt.Printf("%s +%.2f\n", tx.Payee, tx.Income)
-	// Output: Example employer +1250.00
+	payee, _ := tx.Payee.Get()
+	fmt.Printf("%s +%s\n", payee, tx.Income)
+	// Output: Example employer +1250
 }
 
 func TestNewIncomeJSON(t *testing.T) {
-	tx, err := models.NewIncome(42, "checking", 3, 1250.75,
+	tx, err := models.NewIncome(42, "checking", 3, models.MustParseAmount("1250.75"),
 		models.WithDate("2026-03-01"), models.WithPayee("Studio"), models.WithTags("work", "bonus"))
 	require.NoError(t, err)
 	require.True(t, tx.IsIncome())
@@ -46,7 +46,7 @@ func TestNewIncomeJSON(t *testing.T) {
 }
 
 func TestNewIncomeInvalidAmount(t *testing.T) {
-	for _, amount := range []float64{0, -1, math.NaN(), math.Inf(1), math.Inf(-1)} {
+	for _, amount := range []models.Amount{{}, models.MustParseAmount("-1")} {
 		tx, err := models.NewIncome(42, "checking", 3, amount)
 		require.ErrorContains(t, err, "income")
 		require.Zero(t, tx)
