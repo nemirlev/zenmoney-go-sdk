@@ -41,10 +41,22 @@ go run .
 go test -race ./...
 ```
 
-## Running the other examples
+## Running the API examples
 
-Set your ZenMoney API token, navigate to the example directory and run
+From the repository root, enter your ZenMoney access token at the hidden
+Bash prompt. Supply only the token value. The SDK sets the request header.
+The examples stop before making a request if `ZENMONEY_TOKEN` is missing.
 
 ```bash
-go run main.go
+read -rsp 'ZenMoney access token: ' ZENMONEY_TOKEN
+echo
+export ZENMONEY_TOKEN
+go run ./examples/sync
+unset ZENMONEY_TOKEN
 ```
+
+[Sync](sync/main.go) prints counts and server timestamps. To try another
+example, replace `sync` with `basic`, `budget`, `merchant`, `error_handling`
+or `configuration`. The last one only constructs clients. Run examples
+privately since some print financial data. Keep tokens and authorization
+headers out of source files, logs and shared output.
