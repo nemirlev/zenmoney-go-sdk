@@ -28,19 +28,29 @@ go get github.com/nemirlev/zenmoney-go-sdk/v3
 
 ## Quick Start
 
+Set `ZENMONEY_TOKEN` to your ZenMoney access token in the shell that runs
+your program. The [example instructions](examples/README.md#running-the-api-examples)
+show how to supply it without putting it in your shell history.
+
 ```go
 package main
 
 import (
 	"context"
 	"log"
+	"os"
+	"strings"
 
 	"github.com/nemirlev/zenmoney-go-sdk/v3/api"
 )
 
 func main() {
-	// Create a new client
-	client, err := api.NewClient("your-token-here")
+	token := strings.TrimSpace(os.Getenv("ZENMONEY_TOKEN"))
+	if token == "" {
+		log.Fatal("Set ZENMONEY_TOKEN to your ZenMoney access token before running this program")
+	}
+
+	client, err := api.NewClient(token)
 	if err != nil {
 		log.Fatalf("Failed to create client: %v", err)
 	}
@@ -52,26 +62,20 @@ func main() {
 		log.Fatalf("Sync failed: %v", err)
 	}
 
-	// Work with the data
-	for _, account := range resp.Account {
-		if account.Balance != nil {
-			log.Printf("Account: %s, Balance: %.2f", account.Title, *account.Balance)
-		}
-	}
+	log.Printf("Received %d accounts and %d transactions", len(resp.Account), len(resp.Transaction))
 }
 ```
 
 ## Configuration Options
 
-The SDK supports various configuration options through the functional options pattern:
+Pass options after the `token` from the quick start when creating a client.
 
 ```go
 client, err := api.NewClient(
-    "your-token-here",
+    token,
     api.WithTimeout(45*time.Second),
     api.WithRetryPolicy(5, 2*time.Second),
     api.WithMaxResponseSize(128 << 20), // 128 MiB
-    api.WithBaseURL("https://custom-api.zenmoney.ru/v8/"),
 )
 ```
 
@@ -126,7 +130,7 @@ logger := slog.New(slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{
 }))
 
 client, err := api.NewClient(
-    "your-token-here",
+    token,
     api.WithLogger(logger),
 )
 ```

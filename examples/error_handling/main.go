@@ -4,13 +4,20 @@ import (
 	"context"
 	"errors"
 	"log"
+	"os"
+	"strings"
 	"time"
 
 	"github.com/nemirlev/zenmoney-go-sdk/v3/api"
 )
 
 func main() {
-	client, err := api.NewClient("your-token-here")
+	token := strings.TrimSpace(os.Getenv("ZENMONEY_TOKEN"))
+	if token == "" {
+		log.Fatal("Set ZENMONEY_TOKEN to your ZenMoney access token before running this example")
+	}
+
+	client, err := api.NewClient(token)
 	if err != nil {
 		log.Fatalf("Failed to create client: %v", err)
 	}

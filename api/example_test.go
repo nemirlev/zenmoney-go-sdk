@@ -9,11 +9,20 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/nemirlev/zenmoney-go-sdk/v3/api"
 	"github.com/nemirlev/zenmoney-go-sdk/v3/models"
 )
+
+func exampleToken() string {
+	token := strings.TrimSpace(os.Getenv("ZENMONEY_TOKEN"))
+	if token == "" {
+		log.Fatal("Set ZENMONEY_TOKEN to your ZenMoney access token before running this example")
+	}
+	return token
+}
 
 func ExampleNewClient() {
 	logger := slog.New(slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{
@@ -21,7 +30,7 @@ func ExampleNewClient() {
 	}))
 
 	client, err := api.NewClient(
-		os.Getenv("ZENMONEY_TOKEN"),
+		exampleToken(),
 		api.WithTimeout(45*time.Second),
 		api.WithRetryPolicy(2, time.Second),
 		api.WithLogger(logger),
@@ -35,7 +44,7 @@ func ExampleNewClient() {
 }
 
 func ExampleClient_FullSync() {
-	client, err := api.NewClient(os.Getenv("ZENMONEY_TOKEN"))
+	client, err := api.NewClient(exampleToken())
 	if err != nil {
 		log.Print(err)
 		return
@@ -51,7 +60,7 @@ func ExampleClient_FullSync() {
 }
 
 func ExampleClient_Sync() {
-	client, err := api.NewClient(os.Getenv("ZENMONEY_TOKEN"))
+	client, err := api.NewClient(exampleToken())
 	if err != nil {
 		log.Print(err)
 		return
@@ -70,7 +79,7 @@ func ExampleClient_Sync() {
 }
 
 func ExampleClient_SyncSince() {
-	client, err := api.NewClient(os.Getenv("ZENMONEY_TOKEN"))
+	client, err := api.NewClient(exampleToken())
 	if err != nil {
 		log.Print(err)
 		return
@@ -87,7 +96,7 @@ func ExampleClient_SyncSince() {
 }
 
 func ExampleClient_ForceSyncEntitiesSince() {
-	client, err := api.NewClient(os.Getenv("ZENMONEY_TOKEN"))
+	client, err := api.NewClient(exampleToken())
 	if err != nil {
 		log.Print(err)
 		return
@@ -109,7 +118,7 @@ func ExampleClient_ForceSyncEntitiesSince() {
 }
 
 func ExampleClient_Suggest() {
-	client, err := api.NewClient(os.Getenv("ZENMONEY_TOKEN"))
+	client, err := api.NewClient(exampleToken())
 	if err != nil {
 		log.Print(err)
 		return
@@ -127,7 +136,7 @@ func ExampleClient_Suggest() {
 }
 
 func ExampleClient_SuggestBatch() {
-	client, err := api.NewClient(os.Getenv("ZENMONEY_TOKEN"))
+	client, err := api.NewClient(exampleToken())
 	if err != nil {
 		log.Print(err)
 		return

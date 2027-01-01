@@ -5,15 +5,21 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/nemirlev/zenmoney-go-sdk/v3/api"
 )
 
 func main() {
+	token := strings.TrimSpace(os.Getenv("ZENMONEY_TOKEN"))
+	if token == "" {
+		log.Fatal("Set ZENMONEY_TOKEN to your ZenMoney access token before running this example")
+	}
+
 	// Example 1: Client with custom timeout and retry policy
 	client1, err := api.NewClient(
-		"your-token-here",
+		token,
 		api.WithTimeout(45*time.Second),
 		api.WithRetryPolicy(5, 2*time.Second),
 	)
@@ -23,7 +29,7 @@ func main() {
 
 	// Example 2: Client with custom HTTP client and base URL
 	client2, err := api.NewClient(
-		"your-token-here",
+		token,
 		api.WithBaseURL("https://custom-api.zenmoney.ru/v8/"),
 		api.WithHTTPClient(&http.Client{
 			Timeout: 30 * time.Second,
