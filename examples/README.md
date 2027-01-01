@@ -43,8 +43,9 @@ go test -race ./...
 
 ## Running the API examples
 
-From the repository root, enter your ZenMoney access token at the hidden
-Bash prompt. Supply only the token value. The SDK sets the request header.
+Follow the [OAuth guide](../docs/oauth.md) to obtain an access token.
+From the repository root, enter it at the hidden Bash prompt.
+Supply only the token value. The SDK sets the request header.
 The examples stop before making a request if `ZENMONEY_TOKEN` is missing.
 
 ```bash
