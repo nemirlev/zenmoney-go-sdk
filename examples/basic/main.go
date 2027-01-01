@@ -29,8 +29,26 @@ func main() {
 		}
 	}
 
-	// Print recent transactions
+	// Keep the currency on each side of an exchange.
+	instruments := make(map[int]string)
+	for _, instrument := range resp.Instrument {
+		instruments[instrument.ID] = instrument.ShortTitle
+	}
+	unit := func(id int) string {
+		if name := instruments[id]; name != "" {
+			return name
+		}
+		return fmt.Sprintf("instrument #%d", id)
+	}
 	for _, tx := range resp.Transaction {
-		fmt.Printf("Transaction: Date: %s, Amount: %.2f\n", tx.Date, tx.Income-tx.Outcome)
+		switch {
+		case tx.IsTransfer():
+			fmt.Printf("%s  %.2f %s -> %.2f %s\n", tx.Date,
+				tx.Outcome, unit(tx.OutcomeInstrument), tx.Income, unit(tx.IncomeInstrument))
+		case tx.IsIncome():
+			fmt.Printf("%s  +%.2f %s\n", tx.Date, tx.Income, unit(tx.IncomeInstrument))
+		case tx.IsExpense():
+			fmt.Printf("%s  -%.2f %s\n", tx.Date, tx.Outcome, unit(tx.OutcomeInstrument))
+		}
 	}
 }
