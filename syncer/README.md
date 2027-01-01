@@ -64,6 +64,20 @@ Alternatively save a reconciled pending edit with its new change time.
 Leave the checkpoint unchanged and call `Pull` again. See the
 [resolution test](conflict_test.go) for a single-writer example.
 
+## Recovery after interruption
+
+On cancellation, a failed request or a storage error, stop processing
+the response. Keep the durable store intact. After fixing the cause,
+reopen the same dataset and call `Pull` with a fresh context. It loads
+the last committed checkpoint. This also handles a crash just after
+commit, when the caller never saw the successful return.
+
+Never save the failed response's timestamp separately. A rollback must
+leave the old cursor and all old rows together. Replaying a diff upserts
+the same keys and removes already missing rows safely. The
+[recovery tests](recovery_test.go) exercise failures before and after
+staging the cursor, during writes and deletions, and on cancellation.
+
 ## Writing a Store adapter
 
 1. Index checkpoints by dataset and rows by (dataset, type, user, ID).
