@@ -144,3 +144,66 @@ func jsonResponse(body string) *http.Response {
 		Header:     make(http.Header),
 	}
 }
+
+func TestSyncResponseTimestamp(t *testing.T) {
+	tests := []struct {
+		name, body string
+		want       models.Response
+		wantError  string
+	}{
+		{name: "null response", body: `null`, wantError: "missing or null"},
+		{name: "empty object", body: `{}`, wantError: "missing or null"},
+		{name: "missing with changes", body: `{"transaction":[{"id":"test"}]}`, wantError: "missing or null"},
+		{name: "null with changes", body: `{"serverTimestamp":null,"transaction":[{"id":"test"}]}`, wantError: "missing or null"},
+		{name: "explicit zero", body: `{"serverTimestamp":0,"transaction":[{"id":"test"}]}`, wantError: "positive"},
+		{name: "negative", body: `{"serverTimestamp":-1}`, wantError: "positive"},
+		{name: "unchanged", body: `{"serverTimestamp":100}`, want: models.Response{ServerTimestamp: 100}},
+		{name: "timestamp only", body: `{"serverTimestamp":101}`, want: models.Response{ServerTimestamp: 101}},
+		{
+			name: "with changes",
+			body: `{"serverTimestamp":102,"transaction":[{"id":"test"}]}`,
+			want: models.Response{ServerTimestamp: 102, Transaction: []models.Transaction{{ID: "test"}}},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			httpClient := &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+				resp := jsonResponse(tt.body)
+				resp.Header.Set("Request-ID", "sync-123")
+				return resp, nil
+			})}
+			client, err := api.NewClient("test-token", api.WithHTTPClient(httpClient))
+			require.NoError(t, err)
+
+			got, err := client.SyncSince(context.Background(), time.Unix(100, 0))
+			require.Equal(t, tt.want, got)
+			if tt.wantError == "" {
+				require.NoError(t, err)
+				return
+			}
+			var apiErr *api.Error
+			require.ErrorAs(t, err, &apiErr)
+			require.Equal(t, api.ErrInvalidResponse, apiErr.Code)
+			require.Equal(t, http.StatusOK, apiErr.StatusCode)
+			require.Equal(t, "sync-123", apiErr.RequestID)
+			require.ErrorContains(t, err, "serverTimestamp")
+			require.ErrorContains(t, err, tt.wantError)
+		})
+	}
+}
+
+func TestFullSyncSendsZeroTimestamp(t *testing.T) {
+	httpClient := &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		var body map[string]int64
+		require.NoError(t, json.NewDecoder(req.Body).Decode(&body))
+		require.Contains(t, body, "serverTimestamp")
+		require.Zero(t, body["serverTimestamp"])
+		return jsonResponse(`{"serverTimestamp":100}`), nil
+	})}
+	client, err := api.NewClient("test-token", api.WithHTTPClient(httpClient))
+	require.NoError(t, err)
+
+	got, err := client.FullSync(context.Background())
+	require.NoError(t, err)
+	require.Equal(t, int64(100), got.ServerTimestamp)
+}
