@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.4.1](https://github.com/nemirlev/zenmoney-go-sdk/compare/v3.4.0...v3.4.1) (2027-01-01)
+
+
+### 📚 Documentation
+
+* add a Russian quick start and usage guide ([#96](https://github.com/nemirlev/zenmoney-go-sdk/issues/96)) ([c198508](https://github.com/nemirlev/zenmoney-go-sdk/commit/c1985085657a3391536ea0eed56a244efa2defb2)), closes [#59](https://github.com/nemirlev/zenmoney-go-sdk/issues/59)
+* explain ZenMoney OAuth and token renewal ([#95](https://github.com/nemirlev/zenmoney-go-sdk/issues/95)) ([43b53b2](https://github.com/nemirlev/zenmoney-go-sdk/commit/43b53b20243baf716f34d356627dce4200934b61)), closes [#58](https://github.com/nemirlev/zenmoney-go-sdk/issues/58)
+* read ZENMONEY_TOKEN in all API examples ([#93](https://github.com/nemirlev/zenmoney-go-sdk/issues/93)) ([65a143d](https://github.com/nemirlev/zenmoney-go-sdk/commit/65a143db66add8a60c96d77c8461ea0e2857ee8a)), closes [#57](https://github.com/nemirlev/zenmoney-go-sdk/issues/57)
+
 ## [3.4.0](https://github.com/nemirlev/zenmoney-go-sdk/compare/v3.3.0...v3.4.0) (2027-01-01)
 
 
