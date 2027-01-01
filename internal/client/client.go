@@ -82,8 +82,10 @@ func NewClient(token string, baseURL string, httpClient *http.Client, timeout ti
 	}, nil
 }
 
-// sendRequest sends a JSON request and decodes the response into result.
-func (c *Client) sendRequest(ctx context.Context, endpoint string, method string, body, result any) error {
+// sendRequest posts JSON and optionally validates the decoded result.
+// Validation messages must be safe to display without exposing response data.
+func (c *Client) sendRequest(ctx context.Context, endpoint string, body, result any, validate func() error) error {
+	const method = http.MethodPost
 	if ctx == nil {
 		return errors.New(errors.ErrInvalidRequest, "context is nil", nil)
 	}
@@ -129,7 +131,7 @@ func (c *Client) sendRequest(ctx context.Context, endpoint string, method string
 
 		resp, requestErr := c.httpClient.Do(req)
 		if requestErr == nil {
-			responseErr := readResponse(resp, c.maxResponseSize, result)
+			responseErr := readResponse(resp, c.maxResponseSize, result, validate)
 			attrs := []slog.Attr{
 				slog.String("method", method),
 				slog.String("endpoint", endpoint),
@@ -228,7 +230,7 @@ func waitForRetry(ctx context.Context, waitTime time.Duration) error {
 	}
 }
 
-func readResponse(resp *http.Response, maxResponseSize int64, result any) error {
+func readResponse(resp *http.Response, maxResponseSize int64, result any, validate func() error) error {
 	if resp == nil {
 		return errors.New(errors.ErrNetworkError, "got nil response", nil)
 	}
@@ -252,15 +254,24 @@ func readResponse(resp *http.Response, maxResponseSize int64, result any) error 
 	}
 
 	if err := json.Unmarshal(resBody, result); err != nil {
-		return &errors.Error{
-			Code:       errors.ErrInvalidResponse,
-			Message:    "failed to decode response",
-			Err:        err,
-			StatusCode: resp.StatusCode,
-			RequestID:  responseRequestID(resp.Header),
+		return invalidResponse(resp, "failed to decode response", err)
+	}
+	if validate != nil {
+		if err := validate(); err != nil {
+			return invalidResponse(resp, err.Error(), nil)
 		}
 	}
 	return nil
+}
+
+func invalidResponse(resp *http.Response, message string, cause error) error {
+	return &errors.Error{
+		Code:       errors.ErrInvalidResponse,
+		Message:    message,
+		Err:        cause,
+		StatusCode: resp.StatusCode,
+		RequestID:  responseRequestID(resp.Header),
+	}
 }
 
 func readHTTPError(resp *http.Response) error {
@@ -319,12 +330,27 @@ func errorCodeForStatus(statusCode int) errors.ErrorCode {
 
 // Sync sends a synchronization request to ZenMoney API with the provided parameters
 func (c *Client) Sync(ctx context.Context, body models.Request) (models.Response, error) {
-	var result models.Response
-	if err := c.sendRequest(ctx, "diff/", http.MethodPost, body, &result); err != nil {
+	// Shadow the public int64 during decoding to distinguish missing or null
+	// timestamps from an explicit zero without decoding the diff twice.
+	var result struct {
+		models.Response
+		ServerTimestamp *int64 `json:"serverTimestamp"`
+	}
+	validate := func() error {
+		if result.ServerTimestamp == nil {
+			return stdErrors.New("missing or null serverTimestamp")
+		}
+		if *result.ServerTimestamp <= 0 {
+			return stdErrors.New("serverTimestamp must be positive")
+		}
+		return nil
+	}
+	if err := c.sendRequest(ctx, "diff/", body, &result, validate); err != nil {
 		return models.Response{}, err
 	}
 
-	return result, nil
+	result.Response.ServerTimestamp = *result.ServerTimestamp
+	return result.Response, nil
 }
 
 // FullSync performs a full synchronization with ZenMoney API, retrieving all available data
@@ -372,7 +398,7 @@ func (c *Client) ForceSyncEntitiesSince(ctx context.Context, lastSync time.Time,
 //   - error: Any error that occurred during the request
 func (c *Client) Suggest(ctx context.Context, transaction models.Transaction) (models.Transaction, error) {
 	var result models.Transaction
-	if err := c.sendRequest(ctx, "suggest/", http.MethodPost, transaction, &result); err != nil {
+	if err := c.sendRequest(ctx, "suggest/", transaction, &result, nil); err != nil {
 		return models.Transaction{}, err
 	}
 
@@ -382,7 +408,7 @@ func (c *Client) Suggest(ctx context.Context, transaction models.Transaction) (m
 // SuggestBatch sends a batch suggestion request to the ZenMoney API for multiple transactions.
 func (c *Client) SuggestBatch(ctx context.Context, transactions []models.Transaction) ([]models.Transaction, error) {
 	var result []models.Transaction
-	if err := c.sendRequest(ctx, "suggest/", http.MethodPost, transactions, &result); err != nil {
+	if err := c.sendRequest(ctx, "suggest/", transactions, &result, nil); err != nil {
 		return nil, err
 	}
 

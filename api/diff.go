@@ -10,7 +10,10 @@ import (
 // Sync sends body to the ZenMoney diff endpoint and returns the decoded
 // synchronization response. Use this method when the convenience methods do not
 // provide enough control over timestamps, force-fetch entities, or changed data.
-// The request uses ctx for cancellation and deadlines.
+// A zero request timestamp starts a full sync. All sync methods require a
+// positive serverTimestamp in the response, which may equal the previous
+// cursor. A missing, null or non-positive timestamp returns ErrInvalidResponse
+// and an empty response. Only persist changes and the cursor on success.
 func (c *Client) Sync(ctx context.Context, body models.Request) (models.Response, error) {
 	return c.internal.Sync(ctx, body)
 }
