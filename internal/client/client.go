@@ -409,18 +409,17 @@ func (c *Client) ForceSyncEntitiesSince(ctx context.Context, lastSync time.Time,
 	return c.Sync(ctx, body)
 }
 
-// Suggest sends a suggestion request to the ZenMoney API for a single transaction.
-// It sends a POST request to the suggest endpoint with the provided transaction data.
-// Only the fields present in the input transaction will be considered for suggestions.
-//
-// Parameters
-//   - ctx: Context for the request
-//   - transaction: Transaction object, can be partially filled
-//
-// Returns:
-//   - Transaction: Transaction object with suggested values
-//   - error: Any error that occurred during the request
+// Suggest sends a full transaction to the suggest endpoint.
 func (c *Client) Suggest(ctx context.Context, transaction models.Transaction) (models.Transaction, error) {
+	return c.suggest(ctx, transaction)
+}
+
+// SuggestPartial sends only the supplied transaction fields.
+func (c *Client) SuggestPartial(ctx context.Context, request models.SuggestRequest) (models.Transaction, error) {
+	return c.suggest(ctx, request)
+}
+
+func (c *Client) suggest(ctx context.Context, transaction any) (models.Transaction, error) {
 	var result models.Transaction
 	if err := c.sendRequest(ctx, "suggest/", transaction, &result, nil); err != nil {
 		return models.Transaction{}, err
@@ -431,14 +430,23 @@ func (c *Client) Suggest(ctx context.Context, transaction models.Transaction) (m
 
 // SuggestBatch sends a batch suggestion request to the ZenMoney API for multiple transactions.
 func (c *Client) SuggestBatch(ctx context.Context, transactions []models.Transaction) ([]models.Transaction, error) {
+	return c.suggestBatch(ctx, transactions, len(transactions))
+}
+
+// SuggestPartialBatch sends partial transactions to the same batch endpoint.
+func (c *Client) SuggestPartialBatch(ctx context.Context, requests []models.SuggestRequest) ([]models.Transaction, error) {
+	return c.suggestBatch(ctx, requests, len(requests))
+}
+
+func (c *Client) suggestBatch(ctx context.Context, body any, count int) ([]models.Transaction, error) {
 	var result []models.Transaction
 	validate := func() error {
-		if len(result) != len(transactions) {
-			return fmt.Errorf("expected %d suggestions, got %d", len(transactions), len(result))
+		if len(result) != count {
+			return fmt.Errorf("expected %d suggestions, got %d", count, len(result))
 		}
 		return nil
 	}
-	if err := c.sendRequest(ctx, "suggest/", transactions, &result, validate); err != nil {
+	if err := c.sendRequest(ctx, "suggest/", body, &result, validate); err != nil {
 		return nil, err
 	}
 

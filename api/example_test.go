@@ -2,8 +2,11 @@ package api_test
 
 import (
 	"context"
+	"fmt"
+	"io"
 	"log"
 	"log/slog"
+	"net/http"
 	"os"
 	"time"
 
@@ -139,4 +142,33 @@ func ExampleClient_SuggestBatch() {
 	}
 
 	_ = suggestions
+}
+
+func ExampleClient_SuggestPartial() {
+	// Use a stand-in for the ZenMoney endpoint so this example runs offline.
+	httpClient := &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		body, err := io.ReadAll(req.Body)
+		if err != nil {
+			return nil, err
+		}
+		fmt.Println(string(body))
+		return jsonResponse(`{"tag":["food"]}`), nil
+	})}
+	client, err := api.NewClient("test-token", api.WithHTTPClient(httpClient))
+	if err != nil {
+		log.Print(err)
+		return
+	}
+
+	suggestion, err := client.SuggestPartial(context.Background(), models.SuggestRequest{
+		Payee: new("Coffee shop"),
+	})
+	if err != nil {
+		log.Print(err)
+		return
+	}
+	fmt.Println(suggestion.Tag)
+	// Output:
+	// {"payee":"Coffee shop"}
+	// [food]
 }

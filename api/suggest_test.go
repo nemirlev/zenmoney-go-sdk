@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"testing"
@@ -114,4 +115,54 @@ func TestSuggestBatchEmptyInput(t *testing.T) {
 			require.Equal(t, body == "null", got == nil)
 		})
 	}
+}
+
+func TestSuggestPartialSendsOnlyPayee(t *testing.T) {
+	httpClient := &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		require.Equal(t, http.MethodPost, req.Method)
+		require.Equal(t, "/v8/suggest/", req.URL.Path)
+		body, err := io.ReadAll(req.Body)
+		require.NoError(t, err)
+		require.Equal(t, `{"payee":"Coffee shop"}`, string(body))
+		return jsonResponse(`{"tag":["food"]}`), nil
+	})}
+	client, err := api.NewClient("test-token", api.WithHTTPClient(httpClient))
+	require.NoError(t, err)
+
+	got, err := client.SuggestPartial(t.Context(), models.SuggestRequest{Payee: new("Coffee shop")})
+	require.NoError(t, err)
+	require.Equal(t, []string{"food"}, got.Tag)
+}
+
+func TestSuggestPartialBatchPreservesFieldsAndOrder(t *testing.T) {
+	httpClient := &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		require.Equal(t, "/v8/suggest/", req.URL.Path)
+		body, err := io.ReadAll(req.Body)
+		require.NoError(t, err)
+		require.JSONEq(t, `[{"payee":"First"},{"payee":"Second","income":0,"hold":false,"tag":[],"comment":""}]`, string(body))
+		return jsonResponse(`[{"tag":["one"]},{"tag":["two"]}]`), nil
+	})}
+	client, err := api.NewClient("test-token", api.WithHTTPClient(httpClient))
+	require.NoError(t, err)
+
+	got, err := client.SuggestPartialBatch(t.Context(), []models.SuggestRequest{
+		{Payee: new("First")},
+		{Payee: new("Second"), Income: new(0.0), Hold: new(false), Tag: []string{}, Comment: new("")},
+	})
+	require.NoError(t, err)
+	require.Equal(t, []models.Transaction{{Tag: []string{"one"}}, {Tag: []string{"two"}}}, got)
+}
+
+func TestSuggestPartialBatchChecksCount(t *testing.T) {
+	httpClient := &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+		return jsonResponse(`[]`), nil
+	})}
+	client, err := api.NewClient("test-token", api.WithHTTPClient(httpClient))
+	require.NoError(t, err)
+
+	got, err := client.SuggestPartialBatch(t.Context(), []models.SuggestRequest{{Payee: new("First")}})
+	require.Nil(t, got)
+	var sdkErr *api.Error
+	require.ErrorAs(t, err, &sdkErr)
+	require.Equal(t, api.ErrInvalidResponse, sdkErr.Code)
 }
