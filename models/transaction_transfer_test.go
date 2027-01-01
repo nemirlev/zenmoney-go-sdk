@@ -2,29 +2,28 @@ package models_test
 
 import (
 	"fmt"
-	"math"
 	"testing"
 
-	"github.com/nemirlev/zenmoney-go-sdk/v3/models"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/models"
 	"github.com/stretchr/testify/require"
 )
 
 func ExampleNewTransfer() {
 	// Synthetic instrument IDs for USD and EUR.
-	usd := models.TransferSide{Account: "dollar-account", Instrument: 1, Amount: 100}
-	eur := models.TransferSide{Account: "euro-account", Instrument: 2, Amount: 92.50}
+	usd := models.TransferSide{Account: "dollar-account", Instrument: 1, Amount: models.MustParseAmount("100")}
+	eur := models.TransferSide{Account: "euro-account", Instrument: 2, Amount: models.MustParseAmount("92.50")}
 	tx, err := models.NewTransfer(42, usd, eur)
 	if err != nil {
 		panic(err)
 	}
-	fmt.Printf("%.2f USD -> %.2f EUR\n", tx.Outcome, tx.Income)
-	// Output: 100.00 USD -> 92.50 EUR
+	fmt.Printf("%s USD -> %s EUR\n", tx.Outcome, tx.Income)
+	// Output: 100 USD -> 92.5 EUR
 }
 
 func TestNewTransfer(t *testing.T) {
-	cash := models.TransferSide{Account: "cash", Instrument: 1, Amount: 100}
-	bank := models.TransferSide{Account: "bank", Instrument: 1, Amount: 100}
-	foreign := models.TransferSide{Account: "foreign", Instrument: 2, Amount: 92.50}
+	cash := models.TransferSide{Account: "cash", Instrument: 1, Amount: models.MustParseAmount("100")}
+	bank := models.TransferSide{Account: "bank", Instrument: 1, Amount: models.MustParseAmount("100")}
+	foreign := models.TransferSide{Account: "foreign", Instrument: 2, Amount: models.MustParseAmount("92.50")}
 	for _, tt := range []struct {
 		name     string
 		from, to models.TransferSide
@@ -42,8 +41,8 @@ func TestNewTransfer(t *testing.T) {
 			require.Positive(t, tx.Created)
 			require.Equal(t, tx.Created, tx.Changed)
 			require.Equal(t, "2026-03-01", tx.Date)
-			require.Equal(t, []string{"trip"}, tx.Tag)
-			require.Equal(t, &tt.from.Account, tx.OutcomeAccount)
+			require.Equal(t, models.Value([]string{"trip"}), tx.Tag)
+			require.Equal(t, models.Value(tt.from.Account), tx.OutcomeAccount)
 			require.Equal(t, tt.from.Instrument, tx.OutcomeInstrument)
 			require.Equal(t, tt.from.Amount, tx.Outcome)
 			require.Equal(t, tt.to.Account, tx.IncomeAccount)
@@ -54,16 +53,14 @@ func TestNewTransfer(t *testing.T) {
 }
 
 func TestNewTransferInvalid(t *testing.T) {
-	valid := models.TransferSide{Account: "bank", Instrument: 1, Amount: 100}
+	valid := models.TransferSide{Account: "bank", Instrument: 1, Amount: models.MustParseAmount("100")}
 	for _, bad := range []models.TransferSide{
 		valid,
-		{Account: "bank", Instrument: 1, Amount: 0}, // Would otherwise look like an expense or income.
-		{Instrument: 2, Amount: 10},
-		{Account: "cash", Amount: 10},
-		{Account: "cash", Instrument: 2, Amount: 0},
-		{Account: "cash", Instrument: 2, Amount: -10},
-		{Account: "cash", Instrument: 2, Amount: math.Inf(1)},
-		{Account: "cash", Instrument: 2, Amount: math.NaN()},
+		{Account: "bank", Instrument: 1, Amount: models.MustParseAmount("0")}, // Would otherwise look like an expense or income.
+		{Instrument: 2, Amount: models.MustParseAmount("10")},
+		{Account: "cash", Amount: models.MustParseAmount("10")},
+		{Account: "cash", Instrument: 2, Amount: models.MustParseAmount("0")},
+		{Account: "cash", Instrument: 2, Amount: models.MustParseAmount("-10")},
 	} {
 		tx, err := models.NewTransfer(42, bad, valid)
 		require.Error(t, err)

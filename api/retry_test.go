@@ -15,8 +15,8 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/nemirlev/zenmoney-go-sdk/v3/api"
-	"github.com/nemirlev/zenmoney-go-sdk/v3/models"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/api"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/models"
 	"github.com/stretchr/testify/require"
 )
 
@@ -27,7 +27,7 @@ func TestWriteRetriesAfterAmbiguousFailure(t *testing.T) {
 		opts     []api.Option
 		attempts int
 	}{
-		{"v3 default", nil, 4},
+		{"default", nil, 4},
 		{"custom policy", []api.Option{api.WithRetryPolicy(1, 0)}, 2},
 		{"disabled", []api.Option{api.WithRetryPolicy(3, 0), api.WithWriteRetries(false)}, 1},
 		{"disabled before policy", []api.Option{api.WithWriteRetries(false), api.WithRetryPolicy(3, 0)}, 1},

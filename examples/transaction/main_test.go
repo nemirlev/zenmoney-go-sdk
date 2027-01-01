@@ -5,7 +5,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/nemirlev/zenmoney-go-sdk/v3/models"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/models"
 	"github.com/stretchr/testify/require"
 )
 
@@ -19,12 +19,12 @@ func TestTransactionLifecycle(t *testing.T) {
 		created := server.requests[0].Transaction[0]
 		require.NoError(t, created.ValidateForWrite())
 		require.True(t, created.IsExpense())
-		require.Equal(t, 4.50, created.Outcome)
+		require.Equal(t, models.MustParseAmount("4.50"), created.Outcome)
 		require.Equal(t, now, created.Created)
 		require.Equal(t, now, created.Changed)
 		edited := created
 		edited.Changed++
-		edited.Outcome = 5.25
+		edited.Outcome = models.MustParseAmount("5.25")
 		deleted := edited
 		deleted.Changed++
 		deleted.Deleted = true

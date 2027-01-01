@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nemirlev/zenmoney-go-sdk/v3/api"
-	"github.com/nemirlev/zenmoney-go-sdk/v3/models"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/api"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/models"
 )
 
 func exampleToken() string {
@@ -125,7 +125,7 @@ func ExampleClient_Suggest() {
 	}
 
 	suggestion, err := client.Suggest(context.Background(), models.Transaction{
-		Payee: "Coffee shop",
+		Payee: models.Value("Coffee shop"),
 	})
 	if err != nil {
 		log.Print(err)
@@ -143,8 +143,8 @@ func ExampleClient_SuggestBatch() {
 	}
 
 	suggestions, err := client.SuggestBatch(context.Background(), []models.Transaction{
-		{Payee: "Coffee shop"},
-		{Payee: "Grocery store"},
+		{Payee: models.Value("Coffee shop")},
+		{Payee: models.Value("Grocery store")},
 	})
 	if err != nil {
 		log.Print(err)
@@ -177,7 +177,8 @@ func ExampleClient_SuggestPartial() {
 		log.Print(err)
 		return
 	}
-	fmt.Println(suggestion.Tag)
+	tags, _ := suggestion.Tag.Get()
+	fmt.Println(tags)
 	// Output:
 	// {"payee":"Coffee shop"}
 	// [food]

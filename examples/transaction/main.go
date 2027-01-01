@@ -11,8 +11,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/nemirlev/zenmoney-go-sdk/v3/api"
-	"github.com/nemirlev/zenmoney-go-sdk/v3/models"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/api"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/models"
 )
 
 func main() {
@@ -31,7 +31,7 @@ func run(ctx context.Context, transport http.RoundTripper, cursor int64) error {
 		return err
 	}
 
-	tx, err := models.NewExpense(42, "cash", 1, 4.50, models.WithPayee("Cafe"))
+	tx, err := models.NewExpense(42, "cash", 1, models.MustParseAmount("4.50"), models.WithPayee("Cafe"))
 	if err != nil {
 		return err
 	}
@@ -42,12 +42,12 @@ func run(ctx context.Context, transport http.RoundTripper, cursor int64) error {
 	// This server returns only a cursor. In a real store, reconcile conflicts
 	// and commit all returned changes together with each new cursor.
 	cursor = resp.ServerTimestamp
-	fmt.Printf("Created %s for %.2f (cursor %d)\n", tx.ID, tx.Outcome, cursor)
+	fmt.Printf("Created %s for %s (cursor %d)\n", tx.ID, tx.Outcome, cursor)
 
 	// Simulate one second between actions. Use the actual time of each edit
 	// in an application. Keep the original ID and creation timestamp.
 	tx.Changed++
-	tx.Outcome = 5.25
+	tx.Outcome = models.MustParseAmount("5.25")
 	resp, err = client.Sync(ctx, models.Request{
 		CurrentClientTimestamp: tx.Changed,
 		ServerTimestamp:        cursor,
@@ -57,7 +57,7 @@ func run(ctx context.Context, transport http.RoundTripper, cursor int64) error {
 		return err
 	}
 	cursor = resp.ServerTimestamp
-	fmt.Printf("Edited %s to %.2f (cursor %d)\n", tx.ID, tx.Outcome, cursor)
+	fmt.Printf("Edited %s to %s (cursor %d)\n", tx.ID, tx.Outcome, cursor)
 
 	// A soft deletion is an edit. The record still exists with deleted=true.
 	tx.Changed++

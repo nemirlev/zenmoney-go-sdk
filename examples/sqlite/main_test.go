@@ -7,9 +7,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/nemirlev/zenmoney-go-sdk/v3/examples/sqlite/sqlitestore"
-	"github.com/nemirlev/zenmoney-go-sdk/v3/models"
-	"github.com/nemirlev/zenmoney-go-sdk/v3/syncer"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/examples/sqlite/sqlitestore"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/models"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/syncer"
 	"github.com/stretchr/testify/require"
 )
 

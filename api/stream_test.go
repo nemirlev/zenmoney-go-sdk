@@ -13,8 +13,8 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/nemirlev/zenmoney-go-sdk/v3/api"
-	"github.com/nemirlev/zenmoney-go-sdk/v3/models"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/api"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/models"
 	"github.com/stretchr/testify/require"
 )
 
@@ -67,8 +67,8 @@ func TestSyncTransactionsDeliversBeforeReadingTail(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.Equal(t, []models.Transaction{
-		{ID: "one", Tag: []string{"x"}, Comment: new("first")},
-		{ID: "two", Tag: []string{"y"}},
+		{ID: "one", Tag: models.Value([]string{"x"}), Comment: models.Value("first")},
+		{ID: "two", Tag: models.Value([]string{"y"})},
 	}, rows)
 	require.Equal(t, models.Response{
 		ServerTimestamp: 123,

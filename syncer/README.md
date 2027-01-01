@@ -15,8 +15,10 @@ different cursor but cannot distinguish two writes at the same second.
 The first request fetches a full snapshot. Later calls fetch only changes
 since the last committed response. Rows absent from a diff stay in place.
 System entities have user zero and decimal IDs. Budgets use the JSON
-encoding of `[date, tag]` as their ID, including a literal `null` for a
-missing tag. Decode each record's `Data` into the corresponding SDK model.
+encoding of `[date, tag]` as their ID. An explicit `null` tag identifies
+uncategorized operations. An omitted tag leaves the key incomplete, so the
+pull fails without advancing the cursor. Decode each record's `Data` into
+a fresh SDK model.
 
 The SDK timeout covers the request. Pass a context with a deadline to
 bound storage operations too. A missing, nonpositive or regressing server

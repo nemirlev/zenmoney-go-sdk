@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/nemirlev/zenmoney-go-sdk/v3/internal/client"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/internal/client"
 )
 
 // DefaultMaxResponseSize is the default maximum successful response body size.
@@ -100,7 +100,7 @@ func WithExponentialBackoff(attempts int, baseDelay, maxDelay time.Duration) Opt
 }
 
 // WithWriteRetries controls whether Sync retries transport failures when the
-// request contains changes or deletions. The v3 default is true. Setting false
+// request contains changes or deletions. The default is true. Setting false
 // limits those calls to one SDK attempt. Pulls, forceFetch without changes and
 // suggestions still use the configured retry policy, regardless of option order.
 func WithWriteRetries(enabled bool) Option {

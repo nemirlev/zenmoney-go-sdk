@@ -4,20 +4,19 @@ import (
 	"context"
 	"encoding/json"
 	"io"
-	"math"
 	"net/http"
 	"testing"
 	"testing/synctest"
 	"time"
 
-	"github.com/nemirlev/zenmoney-go-sdk/v3/api"
-	"github.com/nemirlev/zenmoney-go-sdk/v3/models"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/api"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/models"
 	"github.com/stretchr/testify/require"
 )
 
 func TestCreateTransaction(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		tx, err := models.NewExpense(42, "cash", 1, 5, models.WithPayee("Cafe"))
+		tx, err := models.NewExpense(42, "cash", 1, models.MustParseAmount("5"), models.WithPayee("Cafe"))
 		require.NoError(t, err)
 		time.Sleep(time.Minute) // The send timestamp is independent of creation.
 		wantBody, err := json.Marshal(models.Request{
@@ -27,7 +26,7 @@ func TestCreateTransaction(t *testing.T) {
 		require.NoError(t, err)
 		conflict := tx
 		conflict.Changed++
-		conflict.Outcome = 7
+		conflict.Outcome = models.MustParseAmount("7")
 		want := models.Response{
 			ServerTimestamp: 101,
 			Transaction:     []models.Transaction{conflict, {ID: "other"}},
@@ -62,10 +61,10 @@ func TestCreateTransactionBeforeDispatch(t *testing.T) {
 	})}
 	client, err := api.NewClient("test-token", api.WithHTTPClient(httpClient))
 	require.NoError(t, err)
-	tx, err := models.NewExpense(42, "cash", 1, 5)
+	tx, err := models.NewExpense(42, "cash", 1, models.MustParseAmount("5"))
 	require.NoError(t, err)
 	bad := tx
-	bad.Outcome = math.NaN()
+	bad.Outcome = models.MustParseAmount("-1")
 	for _, tt := range []struct {
 		cursor int64
 		tx     models.Transaction
@@ -92,7 +91,7 @@ func TestCreateTransactionBeforeDispatch(t *testing.T) {
 }
 
 func TestCreateTransactionAmbiguousFailure(t *testing.T) {
-	tx, err := models.NewExpense(42, "cash", 1, 5)
+	tx, err := models.NewExpense(42, "cash", 1, models.MustParseAmount("5"))
 	require.NoError(t, err)
 	for _, tt := range []struct {
 		retry    bool

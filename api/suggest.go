@@ -3,12 +3,12 @@ package api
 import (
 	"context"
 
-	"github.com/nemirlev/zenmoney-go-sdk/v3/models"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/models"
 )
 
 // Suggest requests merchant, payee, and tag suggestions for transaction. The
-// full transaction is sent, including zero values. Use SuggestPartial to send
-// only selected fields.
+// full transaction is sent, including required zero values. Unset optional
+// fields are omitted. Use SuggestPartial to send only selected hints.
 func (c *Client) Suggest(ctx context.Context, transaction models.Transaction) (models.Transaction, error) {
 	return c.internal.Suggest(ctx, transaction)
 }

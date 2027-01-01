@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/nemirlev/zenmoney-go-sdk/v3/models"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/models"
 )
 
 // Client is the read-only subset of the SDK client needed by Pull.
@@ -169,7 +169,7 @@ func applyUpdates(ctx context.Context, tx Tx, resp models.Response, removed map[
 		}
 	}
 	for _, v := range resp.Budget {
-		if v.Date == "" {
+		if v.Date == "" || !v.Tag.IsSet() {
 			return errors.New("syncer: incomplete budget key")
 		}
 		id, err := json.Marshal([2]any{v.Date, v.Tag})

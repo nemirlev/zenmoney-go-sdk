@@ -36,9 +36,10 @@ go test ./internal/v4model -run Amount -bench Amount -benchmem
   The reference codec uses standard-library `math/big.Rat` for correctness.
   One Go 1.27.5 darwin/arm64 run for decoding and encoding `12345.67` took
   550 ns and 408 B (26 allocations) versus 158 ns and 8 B (one allocation)
-  for float64. This measures a single number. Keep a compact decimal string
-  on the sync path and defer big-number work to arithmetic. No new module
-  dependency or third-party type in the public API is needed.
+  for float64. This measures a single number. The v4 codec keeps a compact
+  decimal string and defers big-number work to arithmetic and exponent expansion.
+  The v4 codec took 218 ns and 32 B (four allocations) in a separate run
+  on the same machine. It needs no new module dependency.
 
 ## Scope and rounding
 
@@ -54,17 +55,18 @@ boundary choose the instrument's scale and round once to nearest, ties away
 from zero (±1.005 → ±1.01 at two places). This is an SDK choice, not a claim
 about server rounding. Reject unsupported precision or overflow. A repeating
 quotient such as 1/3 requires an explicit rounding decision before encoding.
-The prototype bounds token length and exponent before allocating big numbers.
-In v4 enforce limits on the expanded result too and exercise both boundaries.
+The [v4 codec](../models/amount.go) bounds both input and normalized decimal
+to 128 bytes and the exponent to ±128. The sign and decimal point count
+toward the byte limit. See [boundary tests](../models/amount_test.go).
 
 A pointer balance distinguishes `null` from zero but turns a missing key into
-`null`. Pair Amount with the presence tracking in [#61](https://github.com/nemirlev/zenmoney-go-sdk/issues/61)
+`null`. Pair Amount with the [field presence wrapper](v4-fields.md)
 for nullable fields. A required amount must reject JSON `null`.
 
 ## Migration and implementation
 
 In v3 a caller could pass `19.90` directly to `models.NewExpense`. The
-proposed v4 call parses the original text at the application boundary.
+v4 call parses the original text at the application boundary.
 
 ```go
 amount, err := models.ParseAmount("19.90")
@@ -80,7 +82,5 @@ best-effort bridge. Prefer re-reading original JSON or decimal database text
 when precision matters. Persist amounts as decimal text or exact numeric
 columns. Replace comparisons with zero with `amount.IsZero()` or `amount.Sign()`.
 
-Land the codec, arithmetic, validation, transaction helpers, examples and
-module path together in the [major release](releases.md#compatibility).
-Check full-sync costs, malformed numeric input and migration of saved records
-before publishing. Keep the v3 tags available for callers that need more time.
+The [migration guide](migrating-to-v4.md) covers saved records, the module
+path and the cost of a full sync. The v3 tags remain available.

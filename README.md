@@ -2,7 +2,7 @@
 
 [Русская версия](README.ru.md)
 
-[![Go Reference](https://pkg.go.dev/badge/github.com/nemirlev/zenmoney-go-sdk/v3.svg)](https://pkg.go.dev/github.com/nemirlev/zenmoney-go-sdk/v3)
+[![Go Reference](https://pkg.go.dev/badge/github.com/nemirlev/zenmoney-go-sdk/v4.svg)](https://pkg.go.dev/github.com/nemirlev/zenmoney-go-sdk/v4)
 [![Build and Test](https://img.shields.io/github/actions/workflow/status/nemirlev/zenmoney-go-sdk/test.yml?branch=main)](https://github.com/nemirlev/zenmoney-go-sdk/actions/workflows/test.yml)
 ![GitHub License](https://img.shields.io/github/license/nemirlev/zenmoney-go-sdk)
 ![GitHub go.mod Go version (subdirectory of monorepo)](https://img.shields.io/github/go-mod/go-version/nemirlev/zenmoney-go-sdk)
@@ -11,6 +11,9 @@
 
 A robust and easy-to-use Go SDK for interacting with the ZenMoney API. This SDK provides a type-safe way to work with
 ZenMoney's financial data synchronization API, including accounts, transactions, budgets, and more.
+
+**Upgrading from v3?** Follow the [v4 migration guide](docs/migrating-to-v4.md)
+for the new import path, exact decimal amounts and nullable fields.
 
 ## Features
 
@@ -24,13 +27,13 @@ ZenMoney's financial data synchronization API, including accounts, transactions,
 
 ## Installation
 
-This guide uses SDK `v3.4.0` and Go 1.27 or newer. Live requests require
+This guide uses SDK `v4.0.0` and Go 1.27 or newer. Live requests require
 a ZenMoney account. Run these commands in an empty directory. Skip the
 first command if your project already has a `go.mod` file.
 
 ```sh
 go mod init example.org/zenmoney-demo
-go get github.com/nemirlev/zenmoney-go-sdk/v3@v3.4.0
+go get github.com/nemirlev/zenmoney-go-sdk/v4@v4.0.0
 ```
 
 ## Quick Start
@@ -56,7 +59,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/nemirlev/zenmoney-go-sdk/v3/api"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/api"
 )
 
 func main() {
@@ -118,7 +121,7 @@ the wait. The last of `WithRetryPolicy` and `WithExponentialBackoff` wins.
 
 ### Retrying sync writes
 
-By default, v3 retries transport failures up to three times after the first
+By default, the SDK retries transport failures up to three times after the first
 attempt, including writes. A connection can fail after ZenMoney has applied
 the changes. To avoid replaying a write, configure the client like this.
 
@@ -194,7 +197,7 @@ generate one UUID per call. Save the transaction before submitting it so you
 can reconcile the same ID after a failure.
 
 ```go
-tx, err := models.NewExpense(userID, accountID, instrumentID, 4.50,
+tx, err := models.NewExpense(userID, accountID, instrumentID, models.MustParseAmount("4.50"),
     models.WithPayee("Cafe"), models.WithTags(tagID))
 if err != nil {
     return err
@@ -204,6 +207,9 @@ if err != nil {
     return err
 }
 ```
+
+Use `models.ParseAmount` and check its error for amounts entered by users.
+`MustParseAmount` is for known literals. Amounts serialize as JSON numbers.
 
 `CreateTransaction` requires a positive cursor and runs `tx.ValidateForWrite()`
 before dispatch. You can also call this check explicitly before a custom
@@ -263,8 +269,10 @@ suggestion, err := client.SuggestPartial(ctx, models.SuggestRequest{
 })
 ```
 
-This sends only `{"payee":"Coffee shop"}`. The original `Suggest`,
-`SuggestBatch` and sync writes still send full `models.Transaction` values.
+This sends only `{"payee":"Coffee shop"}`. Use `suggestion.Tag.Get()` to
+check for returned tags. `Suggest`, `SuggestBatch` and sync writes send
+`models.Transaction` records with all required fields. Optional fields
+preserve the distinction between absent, null and explicitly set values.
 
 ## Error Handling
 
@@ -327,7 +335,7 @@ Check out the [examples](./examples) directory for more detailed usage examples:
 ## API Documentation
 
 For detailed API documentation, visit
-the [Go package documentation](https://pkg.go.dev/github.com/nemirlev/zenmoney-go-sdk/v3).
+the [Go package documentation](https://pkg.go.dev/github.com/nemirlev/zenmoney-go-sdk/v4).
 
 For ZenMoney API documentation, visit
 the [official API documentation](https://github.com/zenmoney/ZenPlugins/wiki/ZenMoney-API).
@@ -376,15 +384,15 @@ body and a 128 MiB limit, then checks the row count and cursor. Payload
 generation is excluded from the timing. The streaming callback counts rows
 without retaining them.
 
-One run with Go 1.27.5 on an Apple M4 Max gave the following results.
+One v4 run with Go 1.27.5 on an Apple M4 Max gave the following results.
 Allocated bytes are cumulative per operation. Peak memory depends on what
 the callback retains and on the size of the other entities.
 
 | Transactions | FullSync MB/op | Streaming MB/op | FullSync ms/op | Streaming ms/op |
 | ---: | ---: | ---: | ---: | ---: |
-| 1,000 | 2.76 | 0.21 | 2.02 | 2.20 |
-| 10,000 | 29.23 | 1.94 | 17.95 | 22.25 |
-| 100,000 | 325.19 | 19.23 | 180.50 | 219.96 |
+| 1,000 | 3.69 | 0.36 | 2.94 | 3.17 |
+| 10,000 | 45.89 | 3.46 | 28.27 | 32.14 |
+| 100,000 | 507.65 | 34.42 | 293.16 | 325.83 |
 
 Compare results on the same machine and Go version. Streaming used fewer
 bytes in this run and took more time per operation.

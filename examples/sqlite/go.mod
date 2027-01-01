@@ -1,9 +1,9 @@
-module github.com/nemirlev/zenmoney-go-sdk/v3/examples/sqlite
+module github.com/nemirlev/zenmoney-go-sdk/v4/examples/sqlite
 
 go 1.27
 
 require (
-	github.com/nemirlev/zenmoney-go-sdk/v3 v3.3.0
+	github.com/nemirlev/zenmoney-go-sdk/v4 v4.0.0
 	github.com/stretchr/testify v1.12.1
 	modernc.org/sqlite v1.64.0
 )
@@ -21,4 +21,4 @@ require (
 	modernc.org/memory v1.12.1 // indirect
 )
 
-replace github.com/nemirlev/zenmoney-go-sdk/v3 => ../..
+replace github.com/nemirlev/zenmoney-go-sdk/v4 => ../..

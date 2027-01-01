@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/nemirlev/zenmoney-go-sdk/v3/errors"
-	"github.com/nemirlev/zenmoney-go-sdk/v3/models"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/errors"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/models"
 )
 
 // CreateTransaction validates a complete transaction and sends it through Sync

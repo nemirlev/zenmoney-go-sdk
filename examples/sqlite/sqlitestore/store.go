@@ -6,7 +6,7 @@ import (
 	"database/sql"
 	"errors"
 
-	"github.com/nemirlev/zenmoney-go-sdk/v3/syncer"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/syncer"
 )
 
 // Store binds the sync tables to a caller-owned SQLite database.

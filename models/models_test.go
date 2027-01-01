@@ -6,11 +6,10 @@ import (
 	"io"
 	"os"
 	"reflect"
-	"strings"
 	"testing"
 	"time"
 
-	"github.com/nemirlev/zenmoney-go-sdk/v3/models"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/models"
 	"github.com/stretchr/testify/require"
 )
 
@@ -34,52 +33,10 @@ func TestResponseMatchesTrackedDiffFixture(t *testing.T) {
 	require.NoError(t, decoder.Decode(&response))
 	require.ErrorIs(t, decoder.Decode(&struct{}{}), io.EOF)
 
-	entityTypes := map[string]reflect.Type{
-		"instrument":     reflect.TypeOf(models.Instrument{}),
-		"country":        reflect.TypeOf(models.Country{}),
-		"company":        reflect.TypeOf(models.Company{}),
-		"user":           reflect.TypeOf(models.User{}),
-		"account":        reflect.TypeOf(models.Account{}),
-		"tag":            reflect.TypeOf(models.Tag{}),
-		"merchant":       reflect.TypeOf(models.Merchant{}),
-		"budget":         reflect.TypeOf(models.Budget{}),
-		"reminder":       reflect.TypeOf(models.Reminder{}),
-		"reminderMarker": reflect.TypeOf(models.ReminderMarker{}),
-		"transaction":    reflect.TypeOf(models.Transaction{}),
-		"deletion":       reflect.TypeOf(models.Deletion{}),
-	}
-
-	var rawResponse map[string]json.RawMessage
-	require.NoError(t, json.Unmarshal(payload, &rawResponse))
-	for entityName, rawEntities := range rawResponse {
-		if entityName == "serverTimestamp" {
-			continue
-		}
-
-		modelType, ok := entityTypes[entityName]
-		require.True(t, ok, "fixture entity %q has no model type", entityName)
-
-		var entities []map[string]json.RawMessage
-		require.NoError(t, json.Unmarshal(rawEntities, &entities), entityName)
-		for _, entity := range entities {
-			for fieldName, value := range entity {
-				if !bytes.Equal(bytes.TrimSpace(value), []byte("null")) {
-					continue
-				}
-
-				field, found := fieldByJSONName(modelType, fieldName)
-				require.True(t, found, "%s.%s has no model field", entityName, fieldName)
-				require.Truef(
-					t,
-					supportsJSONNull(field.Type),
-					"%s.%s uses non-nullable Go type %s",
-					entityName,
-					fieldName,
-					field.Type,
-				)
-			}
-		}
-	}
+	// Verify both missing and null keys, including on all editable records.
+	encoded, err := json.Marshal(response)
+	require.NoError(t, err)
+	require.JSONEq(t, string(payload), string(encoded))
 }
 
 func TestUnixTimestampFieldsUseInt64(t *testing.T) {
@@ -114,26 +71,6 @@ func TestUnixTimestampFieldsUseInt64(t *testing.T) {
 	}
 }
 
-func fieldByJSONName(modelType reflect.Type, name string) (reflect.StructField, bool) {
-	for i := 0; i < modelType.NumField(); i++ {
-		field := modelType.Field(i)
-		if strings.Split(field.Tag.Get("json"), ",")[0] == name {
-			return field, true
-		}
-	}
-
-	return reflect.StructField{}, false
-}
-
-func supportsJSONNull(fieldType reflect.Type) bool {
-	switch fieldType.Kind() {
-	case reflect.Interface, reflect.Map, reflect.Pointer, reflect.Slice:
-		return true
-	default:
-		return false
-	}
-}
-
 func TestResponseMatchesCurrentDiffShape(t *testing.T) {
 	payload := []byte(`{
 		"serverTimestamp": 1787349360,
@@ -155,11 +92,11 @@ func TestResponseMatchesCurrentDiffShape(t *testing.T) {
 	require.Nil(t, response.Company[0].FullTitle)
 	require.Equal(t, int64(4797848907), response.User[0].PaidTill)
 	require.Nil(t, response.User[0].SubscriptionRenewalDate)
-	require.True(t, response.Tag[0].Archive)
-	require.Nil(t, response.Merchant[0].MCC)
-	require.Nil(t, response.Reminder[0].Comment)
-	require.Nil(t, response.Transaction[0].Tag)
-	require.Equal(t, []string{"tag-id"}, response.Transaction[1].Tag)
+	require.Equal(t, models.Value(true), response.Tag[0].Archive)
+	require.True(t, response.Merchant[0].MCC.IsNull())
+	require.True(t, response.Reminder[0].Comment.IsNull())
+	require.True(t, response.Transaction[0].Tag.IsNull())
+	require.Equal(t, models.Value([]string{"tag-id"}), response.Transaction[1].Tag)
 }
 
 func TestNullableFieldsAcceptValues(t *testing.T) {
@@ -174,8 +111,8 @@ func TestNullableFieldsAcceptValues(t *testing.T) {
 	require.NoError(t, json.Unmarshal(payload, &response))
 
 	require.Equal(t, "Example Bank", *response.Company[0].FullTitle)
-	require.Equal(t, 5411, *response.Merchant[0].MCC)
-	require.Equal(t, "Example comment", *response.Reminder[0].Comment)
+	require.Equal(t, models.Value(5411), response.Merchant[0].MCC)
+	require.Equal(t, models.Value("Example comment"), response.Reminder[0].Comment)
 	require.Equal(t, int64(4797848907), *response.User[0].SubscriptionRenewalDate)
 }
 
@@ -189,13 +126,13 @@ func TestTagStaticIDIsNullableBothWays(t *testing.T) {
 		{"id":"user-category","staticId":null},
 		{"id":"system-category","staticId":"69"}
 	]}`), &response))
-	require.Nil(t, response.Tag[0].StaticID)
-	require.Equal(t, "69", *response.Tag[1].StaticID)
+	require.True(t, response.Tag[0].StaticID.IsNull())
+	require.Equal(t, models.Value("69"), response.Tag[1].StaticID)
 
 	// A user-created category has to reach Zenmoney as "staticId": null. While
 	// StaticID was a plain string it serialized as "" and the API refused the
 	// whole request with 400 validationError: Invalid property "staticId".
-	encoded, err := json.Marshal(models.Request{Tag: []models.Tag{{ID: "user-category", Title: "Bank internals"}}})
+	encoded, err := json.Marshal(models.Request{Tag: []models.Tag{{ID: "user-category", Title: "Bank internals", StaticID: models.Null[string]()}}})
 	require.NoError(t, err)
 	require.Contains(t, string(encoded), `"staticId":null`)
 	require.NotContains(t, string(encoded), `"staticId":""`)

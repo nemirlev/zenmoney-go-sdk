@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nemirlev/zenmoney-go-sdk/v3/api"
-	"github.com/nemirlev/zenmoney-go-sdk/v3/models"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/api"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/models"
 	"github.com/stretchr/testify/require"
 )
 
@@ -141,7 +141,7 @@ func TestWithLoggerEmitsRedactedRetryDiagnostics(t *testing.T) {
 	require.NoError(t, err)
 
 	_, err = client.Sync(context.Background(), models.Request{
-		Transaction: []models.Transaction{{Payee: "sensitive-payee"}},
+		Transaction: []models.Transaction{{Payee: models.Value("sensitive-payee")}},
 	})
 
 	require.NoError(t, err)

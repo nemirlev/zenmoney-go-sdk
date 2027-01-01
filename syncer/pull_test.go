@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nemirlev/zenmoney-go-sdk/v3/api"
-	"github.com/nemirlev/zenmoney-go-sdk/v3/models"
-	"github.com/nemirlev/zenmoney-go-sdk/v3/syncer"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/api"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/models"
+	"github.com/nemirlev/zenmoney-go-sdk/v4/syncer"
 	"github.com/stretchr/testify/require"
 )
 
@@ -39,7 +39,7 @@ func TestPullResumesFromCommittedData(t *testing.T) {
 	require.NoError(t, err)
 	first := new(fakeClient)
 	require.NoError(t, json.Unmarshal(data, &first.resp))
-	first.resp.Budget = append(first.resp.Budget, models.Budget{User: 826401, Date: "2025-03-01"})
+	first.resp.Budget = append(first.resp.Budget, models.Budget{User: 826401, Date: "2025-03-01", Tag: models.Null[string]()})
 	db := new(syncer.MemoryStore)
 	// Each handle shares only the committed database with its predecessor.
 	open := func() syncer.Store { return &struct{ syncer.Store }{db} }
@@ -89,11 +89,12 @@ func TestPullRejectsIncompleteDiff(t *testing.T) {
 	require.NoError(t, syncer.Pull(ctx, start, &store, "one"))
 	offline := errors.New("offline")
 	for name, client := range map[string]*fakeClient{
-		"transport":      {resp: models.Response{ServerTimestamp: 11}, err: offline},
-		"missing cursor": {},
-		"older cursor":   {resp: models.Response{ServerTimestamp: 9}},
-		"missing ID":     {resp: models.Response{ServerTimestamp: 11, Tag: []models.Tag{{ID: "ok", User: 1}, {User: 1}}}},
-		"missing owner":  {resp: models.Response{ServerTimestamp: 11, Transaction: []models.Transaction{{ID: "a"}}}},
+		"transport":          {resp: models.Response{ServerTimestamp: 11}, err: offline},
+		"missing cursor":     {},
+		"older cursor":       {resp: models.Response{ServerTimestamp: 9}},
+		"missing ID":         {resp: models.Response{ServerTimestamp: 11, Tag: []models.Tag{{ID: "ok", User: 1}, {User: 1}}}},
+		"missing budget tag": {resp: models.Response{ServerTimestamp: 11, Budget: []models.Budget{{User: 1, Date: "2025-03-01"}}}},
+		"missing owner":      {resp: models.Response{ServerTimestamp: 11, Transaction: []models.Transaction{{ID: "a"}}}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			err := syncer.Pull(t.Context(), client, &store, "one")
